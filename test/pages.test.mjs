@@ -76,6 +76,25 @@ test('new tab page', async (t) => {
     await until(() => tab.$eval('.background', (image) => image.src.startsWith('blob:') && image.naturalWidth > 0).catch(() => false), 'the picture after loading again')
     await app.change({ newTab: { background: null, clock: true } })
   })
+  await t.test('keeps the pictures of an earlier version', async () => {
+    const photos = (await tab.evaluate(async () => (await fetch('/backgrounds/index.json')).json())).map(({ file }) => file).filter((file) => !file.endsWith('.svg'))
+    await until(() => app.stored('local', 'keptBackgrounds'), 'the copies')
+    const kept = await tab.evaluate(async () => {
+      const open = indexedDB.open('serpents')
+      const db = await new Promise((resolve) => (open.onsuccess = () => resolve(open.result)))
+      const store = db.transaction('kept', 'readwrite').objectStore('kept')
+      const names = await new Promise((resolve) => (store.getAllKeys().onsuccess = ({ target }) => resolve(target.result)))
+      const data = new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>'], { type: 'image/svg+xml' })
+      await new Promise((resolve) => (store.put({ file: 'old.jpg', name: 'Old', title: null, position: 9, data }, 'old.jpg').onsuccess = resolve))
+      db.close()
+      return names
+    })
+    assert.deepEqual(kept.sort(), photos.sort())
+    await app.change({ newTab: { background: 'file:old.jpg' } })
+    await tab.reload()
+    await until(() => tab.$eval('.background', (image) => image.src.startsWith('blob:') && image.naturalWidth > 0).catch(() => false), 'the old picture')
+    await app.change({ newTab: { background: null } })
+  })
   await t.test('opens a typed address', async () => {
     await tab.type('.search input', 'example.org/typed')
     await tab.keyboard.press('Enter')

@@ -2,6 +2,7 @@
  * Work that has to happen while no Serpents page is open. The browser starts
  * this script when something it listens to happens, and stops it when idle.
  */
+import { keepShippedBackgrounds } from '../lib/backgrounds'
 import { getSettings, onSettings, type Settings } from '../lib/settings'
 import { applyProtection, startProtection } from '../protection'
 import { applyToWindow } from './look'
@@ -33,4 +34,5 @@ if (!chrome.extension.inIncognitoContext) {
     if (changes.welcomed) void getSettings().then(updatePresence)
   })
   void getSettings().then(apply)
+  void keepShippedBackgrounds()
 }
