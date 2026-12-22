@@ -83,7 +83,7 @@ export function NewTab() {
       </nav>
 
       <Customize open={customizing} settings={newTab} onClose={() => setCustomizing(false)} />
-      <Welcome />
+      <Welcome discord={settings.discord} />
     </main>
   )
 }

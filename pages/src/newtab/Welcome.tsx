@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { Toggle } from '../components/controls'
+import { updateSettings, type Settings } from '../lib/settings'
 import { openPage } from '../lib/sites'
 
 const STEPS = [
   { text: 'Bring bookmarks and passwords from another browser', action: 'Import', url: 'chrome://settings/importData' },
-  { text: 'Open links from other apps here', action: 'Make default', url: 'chrome://settings/defaultBrowser' },
-  { text: 'Show friends what you are browsing on Discord', action: 'Set up Discord', url: '/settings.html#discord' }
+  { text: 'Open links from other apps here', action: 'Make default', url: 'chrome://settings/defaultBrowser' }
 ]
 
-/** Shown once, the first time the browser starts. */
-export function Welcome() {
+/** Shown once, the first time the browser starts. Discord shows nothing until it is closed. */
+export function Welcome({ discord }: { discord: Settings['discord'] }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [visible, setVisible] = useState(false)
 
@@ -28,11 +29,17 @@ export function Welcome() {
         {STEPS.map(({ text, action, url }) => (
           <div class="row" key={url}>
             <p>{text}</p>
-            <button type="button" class="btn" onClick={() => void openPage(new URL(url, location.href).href)}>
+            <button type="button" class="btn" onClick={() => void openPage(url)}>
               {action}
             </button>
           </div>
         ))}
+        <Toggle
+          label="Show on Discord what I am browsing"
+          hint="Friends see for example “Browsing YouTube”. Private windows are never shown."
+          value={discord.enabled}
+          onChange={(enabled) => void updateSettings({ discord: { enabled } })}
+        />
         <footer>
           <span class="grow" />
           <button class="btn primary">Start browsing</button>

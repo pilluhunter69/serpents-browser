@@ -22,6 +22,7 @@ test('new tab page', async (t) => {
   const tab = await app.open('newtab.html')
   await t.test('welcomes the user once', async () => {
     await tab.waitForSelector('.welcome[open]')
+    assert.ok(await tab.$('.welcome input[role=switch]'), 'the switch for Discord is missing')
     await app.shot(tab, 'welcome')
     await tab.click('.welcome .primary')
     await until(() => app.stored('local', 'welcomed'), 'the remembered welcome')

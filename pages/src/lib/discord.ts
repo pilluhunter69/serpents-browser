@@ -19,13 +19,14 @@ export interface SiteTexts {
   sites: Record<string, { name: string; activity: string }>
   /** Shown for pages of the browser itself. */
   browser: Activity
-  /** Shown for websites that are not in the list, after "Browsing <site>". */
-  other: string
+  /** Shown for websites that are not in the list, unless the user wants them named. */
+  unnamed: Activity
 }
 
+/** The two lines Discord shows. The second one is optional. */
 export interface Activity {
   details: string
-  state: string
+  state?: string
 }
 
 /** What the helper program reports; kept in chrome.storage.session under 'discord'. */
@@ -68,11 +69,11 @@ export function describe(tab: { url?: string; title?: string } | null, settings:
   if (/^https?:/.test(url)) {
     const host = hostOf(url)
     const site = textsFor(host, texts.sites)
-    activity = {
-      details: `Browsing ${site?.name ?? host}`,
-      state: settings.fullTitle && tab?.title ? tab.title : (site?.activity ?? texts.other)
-    }
+    activity =
+      site || settings.nameEverySite
+        ? { details: `Browsing ${site?.name ?? host}`, state: (settings.fullTitle && tab?.title) || site?.activity }
+        : texts.unnamed
   }
-  if (settings.customStatus.trim()) activity = { ...activity, state: settings.customStatus }
-  return { details: clip(activity.details), state: clip(activity.state) }
+  const state = settings.customStatus.trim() || activity.state
+  return { details: clip(activity.details), ...(state ? { state: clip(state) } : {}) }
 }

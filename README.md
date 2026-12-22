@@ -43,17 +43,19 @@ Your profile is in `%LOCALAPPDATA%\Serpents Browser\User Data`.
 
 ## Discord Rich Presence
 
-Discord needs an application to know which name and pictures to show. One is
-enough for the whole group:
+Works as soon as the Discord app is open on the same computer. The switch is in
+the welcome window and in **Settings > Discord**.
 
-1. Open the [Discord developer page](https://discord.com/developers/applications),
-   choose **New Application** and call it *Serpents Browser*.
-2. Under **Rich Presence > Art Assets**, add two pictures named `serpents_logo`
-   and `serpents_icon`.
-3. Copy the **Application ID** from **General Information** into **Settings >
-   Discord**, or into `pages/public/config/discord.json` to build it in for everyone.
+- Friends see the names of well-known sites, for example *Browsing YouTube*. The
+  list is `pages/public/config/discord-sites.json`. Other sites are only named if
+  you turn that on.
+- Page titles are off by default, and private windows are never shown.
 
-What Discord shows for each site is in `pages/public/config/discord-sites.json`.
+The name and the pictures belong to the Serpents' Discord application. To use
+your own, create one on the
+[Discord developer page](https://discord.com/developers/applications), add two
+pictures named `serpents_logo` and `serpents_icon` under **Rich Presence > Art
+Assets**, and put its Application ID into `pages/public/config/discord.json`.
 
 ## Change it
 

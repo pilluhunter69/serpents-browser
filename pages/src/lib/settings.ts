@@ -25,7 +25,16 @@ export interface Settings {
   }
   sidebar: { enabled: boolean; sites: Site[] }
   privacy: { blockTrackers: boolean }
-  discord: { enabled: boolean; clientId: string; customStatus: string; fullTitle: boolean; joinButton: boolean }
+  discord: {
+    enabled: boolean
+    /** Empty: the one in config/discord.json. */
+    clientId: string
+    customStatus: string
+    fullTitle: boolean
+    /** Also name sites that are not in config/discord-sites.json. */
+    nameEverySite: boolean
+    joinButton: boolean
+  }
   updates: { check: boolean }
 }
 
@@ -74,7 +83,7 @@ export const DEFAULTS: Settings = {
   },
   sidebar: { enabled: true, sites: [discord, youtube, spotify, twitch] },
   privacy: { blockTrackers: true },
-  discord: { enabled: true, clientId: '', customStatus: '', fullTitle: false, joinButton: true },
+  discord: { enabled: true, clientId: '', customStatus: '', fullTitle: false, nameEverySite: false, joinButton: true },
   updates: { check: true }
 }
 

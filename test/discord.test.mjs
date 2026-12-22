@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import net from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -41,12 +41,8 @@ class PretendDiscord {
     this.#server.close()
   }
 
-  get updates() {
-    return this.received.filter(({ message }) => message.cmd === 'SET_ACTIVITY')
-  }
-
   get activity() {
-    return this.updates.at(-1)?.message.args.activity
+    return this.received.findLast(({ message }) => message.cmd === 'SET_ACTIVITY')?.message.args.activity
   }
 }
 
@@ -65,21 +61,30 @@ after(async () => {
   await app?.stop()
 })
 
-const shows = (details, state) => until(() => discord.activity?.details === details && discord.activity.state === state, `"${details}", "${state}"`, 15)
+const shows = (details, state) => until(() => discord.activity?.details === details && discord.activity.state === state, `"${details}", "${state ?? 'nothing else'}"`, 15)
 
-test('does nothing without an application ID', () => until(async () => (await status()) === 'no-id', 'the missing ID'))
-
-test('waits for the Discord app and then connects', async () => {
-  await app.change({ discord: { clientId: '123456789012345678' } })
-  await until(async () => (await status()) === 'searching', 'the search')
+test('shows nothing before the welcome window was closed', async () => {
   await discord.open(address)
-  // Looks again every 15 seconds.
-  await until(async () => (await status()) === 'connected', 'the connection', 25)
-  assert.equal(discord.received[0].message.client_id, '123456789012345678')
+  await until(async () => (await status()) === 'off', 'the state')
+  await sleep(1500)
+  assert.deepEqual(discord.received, [])
+})
+
+test('connects with the built-in application ID', async () => {
+  const { clientId } = JSON.parse(readFileSync(new URL('../pages/public/config/discord.json', import.meta.url), 'utf8'))
+  await app.change({})
+  await until(async () => (await status()) === 'connected', 'the connection')
+  assert.equal(discord.received[0].message.client_id, clientId)
   assert.equal((await app.stored('session', 'discord')).user, 'Cobra')
 })
 
-test('describes the open site', async () => {
+test('or with one from the settings', async () => {
+  await app.change({ discord: { clientId: '123456789012345678' } })
+  await until(() => discord.received.some(({ message }) => message.client_id === '123456789012345678'), 'the other ID')
+  await until(async () => (await status()) === 'connected', 'the connection')
+})
+
+test('describes well-known sites', async () => {
   await app.open('https://www.youtube.com/watch')
   await shows('Browsing YouTube', 'Watching videos')
   assert.deepEqual(discord.activity.buttons, [{ label: 'Join the Serpents', url: 'https://discord.gg/bS6uchJvg2' }])
@@ -87,19 +92,26 @@ test('describes the open site', async () => {
   assert.ok(discord.activity.timestamps.start > 1e12)
   await app.open('https://music.youtube.com/')
   await shows('Browsing YouTube Music', 'Listening to music')
-  await app.open('https://somewhere.example/')
-  await shows('Browsing somewhere.example', 'Browsing the Web')
   assert.ok(!JSON.stringify(discord.received).includes('Page of'), 'a page title was sent without being asked for')
 })
 
-test('follows the settings', async () => {
+test('names other sites only when the user wants it', async () => {
   await app.change({ discord: { fullTitle: true } })
+  await app.open('https://somewhere.example/')
+  await shows('Browsing the Web', undefined)
+  assert.ok(!JSON.stringify(discord.received).includes('somewhere.example'), 'the site was named')
+  await app.change({ discord: { nameEverySite: true } })
   await shows('Browsing somewhere.example', 'Page of somewhere.example')
+  await app.change({ discord: { fullTitle: false } })
+  await shows('Browsing somewhere.example', undefined)
+})
+
+test('shows a custom status and hides the button', async () => {
   await app.change({ discord: { customStatus: 'Making games', joinButton: false } })
   await shows('Browsing somewhere.example', 'Making games')
   assert.equal(discord.activity.buttons, undefined)
   await app.change({ discord: { customStatus: '' } })
-  await shows('Browsing somewhere.example', 'Page of somewhere.example')
+  await shows('Browsing somewhere.example', undefined)
 })
 
 test('says nothing about private windows', async () => {
@@ -113,7 +125,9 @@ test('says nothing about private windows', async () => {
 })
 
 test('does not send more than Discord accepts', () => {
-  const times = discord.updates.map(({ time }) => time)
+  // Discord counts for each connection, and the change of the ID made a new one.
+  const connection = discord.received.findLastIndex(({ kind }) => kind === 0)
+  const times = discord.received.slice(connection + 1).map(({ time }) => time)
   for (let i = 5; i < times.length; i++) assert.ok(times[i] - times[i - 5] > 19000, `six updates in ${times[i] - times[i - 5]} ms`)
 })
 

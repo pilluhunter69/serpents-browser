@@ -364,6 +364,13 @@ body,
   border-bottom: 1px solid var(--border);
 }
 
+/* Labels in this window are sentences, not names of fields. */
+.welcome .row label {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
 /* ── Small windows ───────────────────────────────────────────────────────── */
 
 @media (max-height: 720px) {

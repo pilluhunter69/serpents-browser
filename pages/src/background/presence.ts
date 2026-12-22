@@ -52,9 +52,12 @@ function connect(clientId: string): void {
 export async function updatePresence(settings: Settings): Promise<void> {
   const [config] = await loadDiscordFiles()
   const clientId = (settings.discord.clientId || config.clientId).trim()
-  if (!settings.discord.enabled || !isClientId(clientId)) {
+  // Nothing is shown before the user has seen the switch in the welcome window.
+  const { welcomed } = await chrome.storage.local.get('welcomed')
+  const wanted = settings.discord.enabled && welcomed === true
+  if (!wanted || !isClientId(clientId)) {
     disconnect()
-    setStatus({ state: settings.discord.enabled ? 'no-id' : 'off' })
+    setStatus({ state: wanted ? 'no-id' : 'off' })
     return
   }
   connect(clientId)

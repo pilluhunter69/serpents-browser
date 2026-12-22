@@ -19,4 +19,7 @@ watchTabs()
 countBlocked()
 serveWebstoreButton()
 onSettings((settings) => void apply(settings))
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.welcomed) void getSettings().then(updatePresence)
+})
 void getSettings().then(apply)
