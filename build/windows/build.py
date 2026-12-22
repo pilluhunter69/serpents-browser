@@ -38,6 +38,7 @@ TEST_DATA = ['third_party/blink/web_tests', 'chrome/test/data', 'content/test/da
              'third_party/dawn/test', 'third_party/dawn/webgpu-cts', 'third_party/webrtc/resources']
 BLOCK = 100 * 1000**2
 CHUNK_BLOCKS = 40
+TIME_IS_UP = 'time is up'
 ERROR = re.compile(r'^FAILED|error:|error C\d|fatal error|lld-link: error|: error: ')
 
 sys.path.insert(0, str(SERPENTS / 'build'))
@@ -61,16 +62,18 @@ def visual_studio():
 
 
 def ninja(log, hours, *arguments, show_all=False):
-    """Runs ninja and keeps going after errors. Stops it in time to save the results."""
+    """Runs ninja and keeps going after errors. Stops it in time to save the results.
+    Returns its exit code or TIME_IS_UP."""
     command = [str(NINJA), '-k', '0', '-C', str(OUT), *arguments]
     print('+', *command, flush=True)
     with open(ROOT / 'build' / log, 'w', encoding='utf-8', errors='replace') as output:
         process = subprocess.Popen(command, env=visual_studio(), cwd=SOURCE, stdout=output, stderr=subprocess.STDOUT,
                                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
-        end = time.time() + hours * 3600
+        end, stopped = time.time() + hours * 3600, False
         while process.poll() is None:
             if time.time() > end:
-                print('time is up')
+                print(TIME_IS_UP)
+                stopped = True
                 process.send_signal(signal.CTRL_BREAK_EVENT)
                 try:
                     process.wait(300)
@@ -84,7 +87,7 @@ def ninja(log, hours, *arguments, show_all=False):
     print(*lines[-5:], sep='\n')
     errors = [line for line in lines if ERROR.search(line)]
     (ROOT / 'build' / 'errors.txt').write_text('\n'.join(errors[:300]) + '\n' if errors else '', encoding='utf-8')
-    return process.returncode
+    return TIME_IS_UP if stopped else process.returncode
 
 
 def apply_changes():
@@ -115,7 +118,8 @@ def prepare(*mode):
 
 def codegen():
     shards.codegen(OUT, NINJA)
-    if ninja('codegen.log', 4.5, '-f', 'codegen.ninja', 'serpents_codegen'):
+    # When the time is up, the next machines make the rest themselves.
+    if ninja('codegen.log', 3.5, '-f', 'codegen.ninja', 'serpents_codegen') not in (0, TIME_IS_UP):
         print((ROOT / 'build' / 'errors.txt').read_text(encoding='utf-8'))
         sys.exit('code generation failed')
 

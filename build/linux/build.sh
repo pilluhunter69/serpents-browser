@@ -34,7 +34,10 @@ GN
 codegen)
     build_env
     shards codegen
-    timeout -k 5m -s INT "${2:-15000}"s ninja -k 0 -C out/Default -f codegen.ninja serpents_codegen
+    rc=0
+    timeout -k 5m -s INT "${2:-13000}"s ninja -k 0 -C out/Default -f codegen.ninja serpents_codegen || rc=$?
+    # When the time is up, the next machines make the rest themselves.
+    if [ "$rc" = 124 ]; then echo "time is up, continuing with what is there"; else exit "$rc"; fi
     ;;
 own)
     # Compiles only the files this project changes, so mistakes show up early.
