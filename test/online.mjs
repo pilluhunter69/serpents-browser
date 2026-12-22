@@ -70,7 +70,7 @@ for (const site of ['www.youtube.com', 'discord.com', 'www.roblox.com', 'github.
 }
 
 test('plays the usual kinds of video and sound', async () => {
-  const tab = await app.open('about:blank')
+  const tab = await app.open('https://github.com/')
   const types = ['video/mp4; codecs="avc1.640028, mp4a.40.2"', 'video/webm; codecs="vp9, opus"', 'video/mp4; codecs="av01.0.08M.08"', 'audio/mpeg']
   assert.deepEqual(await tab.evaluate((types) => types.filter((type) => !MediaSource.isTypeSupported(type)), types), [])
   await tab.close()
@@ -85,7 +85,7 @@ test('adds an extension from the web store', async () => {
   // The button is the last thing on the page and lies in its lower right corner.
   const place = await tab.evaluate(() => {
     const box = document.documentElement.lastElementChild.getBoundingClientRect()
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2, right: innerWidth - box.right }
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, right: document.documentElement.clientWidth - box.right }
   })
   assert.equal(place.right, 24, 'the button is missing')
   await tab.mouse.click(place.x, place.y)
