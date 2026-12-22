@@ -46,7 +46,8 @@ function page({ host, url }) {
   return `<!doctype html><title>${name}Page of ${host}</title><h1>${host}${url}</h1>${scripts}`
 }
 
-export async function start() {
+/** With "online" the browser uses the real internet instead of the pretend one. */
+export async function start({ online = false } = {}) {
   const executablePath = process.env.SERPENTS_BROWSER
   if (!executablePath) throw new Error('set SERPENTS_BROWSER to the path of the browser')
   const folder = mkdtempSync(join(tmpdir(), 'serpents-test-'))
@@ -88,9 +89,7 @@ export async function start() {
       `--user-data-dir=${profile}`,
       '--no-first-run',
       '--window-size=1400,880',
-      '--no-proxy-server',
-      '--ignore-certificate-errors',
-      `--host-resolver-rules=MAP * 127.0.0.1:${server.address().port}`,
+      ...(online ? [] : ['--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=MAP * 127.0.0.1:${server.address().port}`]),
       ...(process.platform === 'linux' ? ['--no-sandbox'] : [])
     ]
   })

@@ -50,6 +50,8 @@ Push-Location $PSScriptRoot\..\..\test
 npm ci --no-audit --no-fund
 npm test
 Check 'the tests pass' ($LASTEXITCODE -eq 0)
+node --test online.mjs
+Check 'the tests with the real internet pass' ($LASTEXITCODE -eq 0)
 Pop-Location
 
 $again = Start-Process $Installer '/silent' -PassThru -Wait

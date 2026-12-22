@@ -11,6 +11,7 @@ workflow and press **Run workflow**.
 | `own-files` | Compiles only the source files we change, to find mistakes within minutes |
 | `package` | Makes the installer from a `windows` build and puts it on the Releases page |
 | `test-windows` | Installs a release on a fresh Windows machine and uses it |
+| `test-online` | Tries the Linux version with real websites and the web store |
 | `checks` | Runs on every change: pages, Discord helper and scripts |
 
 The compile is split over many machines. One machine prepares the source code,
@@ -40,7 +41,8 @@ They are not in this repository, because not all of them are free to share.
 ## Tests
 
 `test/` uses a finished browser like a person would: it opens tabs, clicks and
-types, with a pretend internet and a pretend Discord.
+types, with a pretend internet and a pretend Discord. `online.mjs` uses the real
+internet instead and is started by the workflows.
 
 ```
 cd test

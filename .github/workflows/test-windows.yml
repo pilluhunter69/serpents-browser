@@ -1,4 +1,5 @@
 # Installs a version from the Releases page on a fresh Windows machine and uses it.
+# The pictures are added to that release; delete them there before publishing it.
 name: test-windows
 on:
   workflow_dispatch:
@@ -20,6 +21,7 @@ jobs:
       - run: gh release download ${{ inputs.release }} -p Serpents-Browser-Setup.exe
         env: { GH_TOKEN: '${{ github.token }}' }
       - run: build\windows\test.ps1 .\Serpents-Browser-Setup.exe
-      - uses: actions/upload-artifact@v4
+      - name: Keep the pictures
         if: always()
-        with: { name: screenshots, path: shots, retention-days: 14 }
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: Compress-Archive shots pictures-windows.zip; gh release upload ${{ inputs.release }} pictures-windows.zip --clobber
