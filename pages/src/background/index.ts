@@ -3,6 +3,7 @@
  * this script when something it listens to happens, and stops it when idle.
  */
 import { getSettings, onSettings, type Settings } from '../lib/settings'
+import { applyProtection, startProtection } from '../protection'
 import { applyToWindow } from './look'
 import { setUpMenus } from './menus'
 import { updatePresence, watchTabs } from './presence'
@@ -11,15 +12,25 @@ import { scheduleUpdateChecks } from './updates'
 import { serveWebstoreButton } from './webstore'
 
 async function apply(settings: Settings): Promise<void> {
-  await Promise.all([applyToWindow(settings), setTrackerBlocking(settings.privacy.blockTrackers), updatePresence(settings), scheduleUpdateChecks(settings.updates.check)])
+  await Promise.all([
+    applyToWindow(settings),
+    setTrackerBlocking(settings.privacy.blockTrackers),
+    updatePresence(settings),
+    scheduleUpdateChecks(settings.updates.check),
+    applyProtection(settings)
+  ])
 }
 
-setUpMenus()
-watchTabs()
-countBlocked()
+startProtection()
 serveWebstoreButton()
-onSettings((settings) => void apply(settings))
-chrome.storage.onChanged.addListener((changes) => {
-  if (changes.welcomed) void getSettings().then(updatePresence)
-})
-void getSettings().then(apply)
+// Private windows have a copy of this script of their own. All the rest is up to the other one.
+if (!chrome.extension.inIncognitoContext) {
+  setUpMenus()
+  watchTabs()
+  countBlocked()
+  onSettings((settings) => void apply(settings))
+  chrome.storage.onChanged.addListener((changes) => {
+    if (changes.welcomed) void getSettings().then(updatePresence)
+  })
+  void getSettings().then(apply)
+}

@@ -9,6 +9,7 @@ import { BrowserSection } from './sections/Browser'
 import { Discord } from './sections/Discord'
 import { NewTabSection } from './sections/NewTab'
 import { Privacy } from './sections/Privacy'
+import { Security } from './sections/Security'
 import { Strip } from './sections/Strip'
 
 const SECTIONS: { id: string; name: string; view: FunctionComponent<{ settings: Settings }> }[] = [
@@ -17,6 +18,7 @@ const SECTIONS: { id: string; name: string; view: FunctionComponent<{ settings: 
   { id: 'strip', name: 'Side strip', view: Strip },
   { id: 'browser', name: 'Browser', view: BrowserSection },
   { id: 'privacy', name: 'Privacy', view: Privacy },
+  { id: 'security', name: 'Security', view: Security },
   { id: 'discord', name: 'Discord', view: Discord },
   { id: 'advanced', name: 'Advanced', view: Advanced },
   { id: 'about', name: 'About', view: About }

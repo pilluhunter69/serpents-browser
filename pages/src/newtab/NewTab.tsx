@@ -8,6 +8,7 @@ import { Clock } from './Clock'
 import { Customize } from './Customize'
 import { Favorites } from './Favorites'
 import { Recent } from './Recent'
+import { ScamNotice } from './ScamNotice'
 import { SearchBar } from './SearchBar'
 import { Welcome } from './Welcome'
 
@@ -82,6 +83,7 @@ export function NewTab() {
         </button>
       </nav>
 
+      <ScamNotice />
       <Customize open={customizing} settings={newTab} onClose={() => setCustomizing(false)} />
       <Welcome discord={settings.discord} />
     </main>

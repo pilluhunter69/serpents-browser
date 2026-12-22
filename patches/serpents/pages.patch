@@ -146,17 +146,17 @@ index 230d71406b8a52ae8ea8e834a9e17148c30c1e66..4b86e07fc9446ea3cd62b136eb181512
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[::prefs::kVerticalTabsExpandOnHoverEnabled] =
 diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/extensions/component_loader.cc
-index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..9065561cbc4d569e710da8ada1a173c5e5ee39ac 100644
+index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..1b139d785deeef5dae849ca0bc7420a714e5cd2e 100644
 --- a/chrome/browser/extensions/component_loader.cc
 +++ b/chrome/browser/extensions/component_loader.cc
-@@ -94,6 +94,7 @@
- 
- #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
- #include "chrome/browser/defaults.h"
+@@ -32,6 +32,7 @@
+ #include "chrome/browser/extensions/data_deleter.h"
+ #include "chrome/browser/extensions/glic_util.h"
+ #include "chrome/browser/extensions/profile_util.h"
 +#include "chrome/browser/extensions/serpents_extension.h"
- #endif
- 
- #if BUILDFLAG(ENABLE_WEBUI_NTP)
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/common/channel_info.h"
+ #include "chrome/common/chrome_features.h"
 @@ -712,6 +713,8 @@ void ComponentLoader::AddDefaultComponentExtensions(
  #endif  // BUILDFLAG(IS_CHROMEOS)
  
@@ -168,10 +168,10 @@ index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..9065561cbc4d569e710da8ada1a173c5
      AddChromeApp();
 diff --git a/chrome/browser/extensions/serpents_extension.h b/chrome/browser/extensions/serpents_extension.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..6ff2db0ec47f6961588d475d740393ad4bfbdb19
+index 0000000000000000000000000000000000000000..958a0cb0cb610cc91c578a7b2e77a375e5d42545
 --- /dev/null
 +++ b/chrome/browser/extensions/serpents_extension.h
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,86 @@
 +// Serpents Browser
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -249,7 +249,8 @@ index 0000000000000000000000000000000000000000..6ff2db0ec47f6961588d475d740393ad
 +  ],
 +  "declarative_net_request": {
 +    "rule_resources": [
-+      { "id": "trackers", "enabled": true, "path": "rules/trackers.json" }
++      { "id": "trackers", "enabled": true, "path": "rules/trackers.json" },
++      { "id": "addresses", "enabled": true, "path": "rules/addresses.json" }
 +    ]
 +  }
 +})";

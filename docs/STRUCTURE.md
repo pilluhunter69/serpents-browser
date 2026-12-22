@@ -48,6 +48,23 @@ files are in the folder `resources/serpents` next to the browser.
   (`serpents.shade`, `serpents.accent`, `serpents.compact`). The background script
   sets them, and `chrome/browser/ui/serpents_look.cc` applies them to the window.
 
+## Protection against scams
+
+All of it is in `pages/src/protection`, with an overview in `index.ts`.
+
+- **Known scam sites and imitated addresses** never open. The browser follows rules
+  for these by itself ([declarativeNetRequest](https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest)),
+  so nothing is sent to the site and no script has to run. `build.mjs` makes the
+  rules for addresses from the patterns in `addresses.ts`; those for the list are
+  added when it has been downloaded.
+- **Well-known sites** are in `config/known-sites.txt`. They are never checked.
+- **Other sites** get a small script, `src/check`, that tells what a page looks
+  like. `page.ts` decides whether that is a fake login page.
+- **Downloads** wait while `question.html` asks about them.
+- **Private windows** have a background script of their own, which only does this.
+
+`test/protection.test.mjs` tries all of it with pretend sites.
+
 ## Discord
 
 A page cannot reach the Discord app, so the browser starts `serpents-helper`, a

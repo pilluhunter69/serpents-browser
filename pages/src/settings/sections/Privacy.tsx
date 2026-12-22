@@ -39,7 +39,6 @@ export function Privacy({ settings: { privacy } }: { settings: Settings }) {
       <OpenRow label="Passwords" hint="Saved on this computer only." url="chrome://password-manager/passwords" />
       <OpenRow label="Addresses and cards for filling in forms" url="chrome://settings/autofill" />
       <OpenRow label="Site permissions" hint="Camera, microphone, location, notifications and pop-ups." url="chrome://settings/content" />
-      <p class="note">This browser does not warn about dangerous sites the way Chrome does, because it does not send the pages you visit to Google. Take care with links from strangers.</p>
     </>
   )
 }

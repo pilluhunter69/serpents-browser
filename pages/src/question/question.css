@@ -1,0 +1,24 @@
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100vh;
+  padding: 24px 28px;
+}
+
+.question h1 {
+  font: 400 34px/1.1 var(--display);
+}
+
+.question .file {
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.question footer {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+}

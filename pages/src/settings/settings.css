@@ -216,6 +216,68 @@
   color: var(--muted);
 }
 
+/* ── Security ────────────────────────────────────────────────────────────── */
+
+/* Buttons that belong to the row above. */
+.actions {
+  display: flex;
+  gap: 8px;
+  margin: -2px 0 16px;
+}
+
+.settings .actions + .row {
+  border-top: 1px solid var(--bg2);
+}
+
+.settings .btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.tests {
+  margin-bottom: 12px;
+  padding: 4px 18px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.settings .tests .row + .row {
+  border-top-color: var(--border);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 340px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px 3px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.chips button {
+  padding: 5px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+}
+
+.chips button:hover {
+  color: var(--text);
+}
+
 /* ── Discord ─────────────────────────────────────────────────────────────── */
 
 .presence {

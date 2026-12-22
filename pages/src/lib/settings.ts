@@ -25,6 +25,19 @@ export interface Settings {
   }
   sidebar: { enabled: boolean; sites: Site[] }
   privacy: { blockTrackers: boolean }
+  /** See ../protection. */
+  security: {
+    /** Warn about known scam sites. */
+    scamSites: boolean
+    /** Check sites that are not well known. */
+    unknownSites: boolean
+    /** Ask before downloading programs from unknown sites. */
+    programs: boolean
+    /** Forget scam sites after they were opened. */
+    cleanUp: boolean
+    /** Hosts that open without a warning. */
+    trusted: string[]
+  }
   discord: {
     enabled: boolean
     /** Empty: the one in config/discord.json. */
@@ -83,6 +96,7 @@ export const DEFAULTS: Settings = {
   },
   sidebar: { enabled: true, sites: [discord, youtube, spotify, twitch] },
   privacy: { blockTrackers: true },
+  security: { scamSites: true, unknownSites: true, programs: true, cleanUp: true, trusted: [] },
   discord: { enabled: true, clientId: '', customStatus: '', fullTitle: false, nameEverySite: false, joinButton: true },
   updates: { check: true }
 }

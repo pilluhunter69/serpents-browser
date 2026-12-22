@@ -18,6 +18,8 @@ await build({
     newtab: join(root, 'src/newtab/index.tsx'),
     sidebar: join(root, 'src/sidebar/index.tsx'),
     settings: join(root, 'src/settings/index.tsx'),
+    warning: join(root, 'src/warning/index.tsx'),
+    question: join(root, 'src/question/index.tsx'),
     background: join(root, 'src/background/index.ts')
   },
   outdir: out,
@@ -28,7 +30,7 @@ await build({
   external: ['/art/*', '/fonts/*']
 })
 // Scripts that run inside websites cannot be modules.
-await build({ ...options, entryPoints: { webstore: join(root, 'src/webstore/index.ts') }, outdir: out, format: 'iife' })
+await build({ ...options, entryPoints: { webstore: join(root, 'src/webstore/index.ts'), check: join(root, 'src/check/index.ts') }, outdir: out, format: 'iife' })
 
 cpSync(join(root, 'public'), out, { recursive: true })
 cpSync(join(root, '../assets/logos'), join(out, 'art'), { recursive: true })
@@ -36,6 +38,13 @@ cpSync(join(root, '../assets/fonts'), join(out, 'fonts'), { recursive: true })
 // The pictures for Discord are optional, just like the backgrounds.
 const discord = join(root, '../assets/discord')
 if (existsSync(discord)) cpSync(discord, join(out, 'art/discord'), { recursive: true })
+
+// Rules that make the browser warn about imitated addresses before it opens them.
+const { outputFiles } = await build({ entryPoints: [join(root, 'src/protection/address-rules.ts')], bundle: true, format: 'esm', write: false })
+const { addressRules } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`)
+const config = (file) => readFileSync(join(root, 'public/config', file), 'utf8')
+const rules = addressRules(JSON.parse(config('protection.json')), config('known-sites.txt').trim().split('\n'))
+writeFileSync(join(out, 'rules/addresses.json'), JSON.stringify(rules))
 
 /** "snake-pattern.jpg" becomes "Snake pattern". */
 const nameOf = (file) => file.replace(/\.\w+$/, '').replace(/[-_]+/g, ' ').replace(/^./, (letter) => letter.toUpperCase())

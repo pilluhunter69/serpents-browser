@@ -4,7 +4,7 @@
 //   SERPENTS_BROWSER   path of the browser (chrome or chrome.exe)
 //   SERPENTS_SHOTS     folder for screenshots of the pages (optional)
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import https from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -24,7 +24,21 @@ export async function until(condition, what = 'the expected state', seconds = 10
   throw new Error(`waited ${seconds} seconds for ${what}`)
 }
 
+/** Sites on the pretend list of scam sites. It has to be long, because the browser refuses broken lists. */
+export const scamSites = ['stolen-accounts.xyz', 'also-bad.xyz', ...Array.from({ length: 10_000 }, (_, i) => `scam-${i}.xyz`)]
+
+const PAGES = {
+  '/fake-login': '<title>Log in to Roblox</title><form><input name="user"><input type="password"></form>',
+  '/late-login': `<title>Roblox</title><button onclick="document.body.innerHTML='<input id=user><input type=password>'">Log in</button>`,
+  '/copied-login': '<title>Welcome</title><link rel="canonical" href="https://www.roblox.com/login"><input type="password">',
+  '/shop-login': '<title>Log in - My shop</title><p>Log in with Discord or Google</p><input type="password">',
+  '/forum': '<title>How to get better at Roblox - Forum</title><input type="password">',
+  '/cookie': '<title>Free items</title><form>Paste your .ROBLOSECURITY here <textarea></textarea></form>',
+  '/files': '<title>Files</title><a id="here" href="/setup.exe">setup</a> <a id="unknown" href="https://files.unknown-host.xyz/setup.exe">setup</a> <a id="picture" href="/picture.jpg.exe">picture</a> <a id="zip" href="/game.zip">game</a> <a id="text" href="/readme.pdf">readme</a>'
+}
+
 function page({ host, url }) {
+  if (PAGES[url]) return `<!doctype html>${PAGES[url]}`
   const name = url.includes('unread') ? '(3) ' : ''
   const scripts = url.includes('trackers')
     ? '<script src="https://www.google-analytics.com/a.js"></script><script src="https://connect.facebook.net/en_US/fbevents.js"></script><script src="https://cdn.example.org/ok.js"></script>'
@@ -38,7 +52,19 @@ export async function start() {
   const folder = mkdtempSync(join(tmpdir(), 'serpents-test-'))
   const [key, cert] = ['key.pem', 'cert.pem'].map((name) => join(folder, name))
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '2', '-subj', '/CN=test'], { stdio: 'ignore' })
+  const requests = []
   const server = https.createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (request, response) => {
+    requests.push(request.headers.host + request.url)
+    if (request.url.endsWith('/tif.mini.txt')) {
+      response.setHeader('access-control-allow-origin', '*')
+      return response.end(`! A list\n${scamSites.map((site) => `||${site}^`).join('\n')}\n`)
+    }
+    if (request.url.startsWith('/to/')) return response.writeHead(302, { location: decodeURIComponent(request.url.slice(4)) }).end()
+    if (/\.(exe|zip|pdf)$/.test(request.url)) {
+      response.setHeader('content-disposition', 'attachment')
+      return response.end('Not a real file')
+    }
+    if (request.url === '/remember') response.setHeader('set-cookie', 'seen=yes; Max-Age=100000')
     const script = request.url.endsWith('.js')
     response.setHeader('content-type', script ? 'text/javascript' : 'text/html')
     response.end(script ? `window['${request.headers.host}'] = true` : page({ host: request.headers.host, url: request.url }))
@@ -46,6 +72,10 @@ export async function start() {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 
   const profile = join(folder, 'profile')
+  const downloads = join(folder, 'downloads')
+  mkdirSync(downloads)
+  mkdirSync(join(profile, 'Default'), { recursive: true })
+  writeFileSync(join(profile, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: downloads, prompt_for_download: false } }))
   const browser = await puppeteer.launch({
     executablePath,
     userDataDir: profile,
@@ -76,8 +106,12 @@ export async function start() {
   return {
     browser,
     worker,
+    /** Folder for downloaded files. */
+    downloads,
     /** Errors on the pages of the browser. */
     problems,
+    /** Everything that was asked from the pretend internet, as "host/path". */
+    requests,
     async open(address) {
       const tab = await browser.newPage()
       const url = address.includes('://') ? address : `chrome-extension://${ID}/${address}`

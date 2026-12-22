@@ -8,6 +8,7 @@ workflow and press **Run workflow**.
 | --- | --- |
 | `windows` | The Windows version. Tick *Release build* for the one to give to others. |
 | `preview-linux` | A quick Linux version to try changes, in the release *preview* |
+| `own-files` | Compiles only the source files we change, to find mistakes within minutes |
 | `package` | Makes the installer from a `windows` build and puts it on the Releases page |
 | `test-windows` | Installs a release on a fresh Windows machine and uses it |
 | `checks` | Runs on every change: pages, Discord helper and scripts |
