@@ -9,6 +9,7 @@ overlay            files that replace Chromium's (icons)
 pages              new tab page, side strip, settings page and background work
 helper             small program that talks to the Discord app
 installer          the window shown while the browser is being installed
+test               tests that use the finished browser
 assets             logos, fonts and pictures
 build              scripts that put it all together
 .github/workflows  the same, on GitHub's machines

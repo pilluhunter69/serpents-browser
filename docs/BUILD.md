@@ -8,6 +8,8 @@ workflow and press **Run workflow**.
 | --- | --- |
 | `windows` | The Windows version. Tick *Release build* for the one to give to others. |
 | `preview-linux` | A quick Linux version to try changes, in the release *preview* |
+| `package` | Makes the installer from a `windows` build and puts it on the Releases page |
+| `test-windows` | Installs a release on a fresh Windows machine and uses it |
 | `checks` | Runs on every change: pages, Discord helper and scripts |
 
 The compile is split over many machines. One machine prepares the source code,
@@ -18,18 +20,32 @@ number in the address of the run). Then only what changed is compiled again.
 
 ## Making the installer
 
-The `windows` workflow leaves the artifact `browser-windows`. This adds the pages,
-the Discord helper and the pictures, and makes the installer. It runs on Linux
-(or WSL) and takes a minute:
+Run `package` with the run ID of a finished `windows` build. It adds the pages, the
+Discord helper and the pictures. After a change to one of those, only this step is
+needed again.
+
+The same on your own computer, with Linux or WSL. An existing installer works as the
+source too, for example to put your own pictures into it:
 
 ```
 sudo apt install golang nodejs npm p7zip-full g++-mingw-w64-x86-64
 npm ci --prefix pages
-python3 build/package.py path/to/browser-windows 1.0.0 dist
+python3 build/package.py Serpents-Browser-Setup.exe 1.0.0 dist
 ```
 
 Pictures in `assets/backgrounds` and `assets/discord` are used if they are there.
 They are not in this repository, because not all of them are free to share.
+
+## Tests
+
+`test/` uses a finished browser like a person would: it opens tabs, clicks and
+types, with a pretend internet and a pretend Discord.
+
+```
+cd test
+npm ci
+SERPENTS_BROWSER=/path/to/chrome npm test
+```
 
 ## Trying the pages without a build
 

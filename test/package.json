@@ -1,0 +1,12 @@
+{
+  "name": "serpents-tests",
+  "private": true,
+  "type": "module",
+  "description": "Tests that use a finished browser like a person would.",
+  "scripts": {
+    "test": "node --test --test-concurrency=1"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

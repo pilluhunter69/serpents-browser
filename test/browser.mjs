@@ -1,0 +1,114 @@
+// Starts a finished browser for the tests, with a new profile and a pretend
+// internet: every address leads to a small web server in this program.
+//
+//   SERPENTS_BROWSER   path of the browser (chrome or chrome.exe)
+//   SERPENTS_SHOTS     folder for screenshots of the pages (optional)
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import https from 'node:https'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import puppeteer from 'puppeteer-core'
+
+export const ID = 'aecdahpdjihpmmciceembhccbjbmbihe'
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Waits until something is true, for at most ten seconds. */
+export async function until(condition, what = 'the expected state', seconds = 10) {
+  const end = Date.now() + seconds * 1000
+  while (Date.now() < end) {
+    const value = await condition()
+    if (value) return value
+    await sleep(100)
+  }
+  throw new Error(`waited ${seconds} seconds for ${what}`)
+}
+
+function page({ host, url }) {
+  const name = url.includes('unread') ? '(3) ' : ''
+  const scripts = url.includes('trackers')
+    ? '<script src="https://www.google-analytics.com/a.js"></script><script src="https://connect.facebook.net/en_US/fbevents.js"></script><script src="https://cdn.example.org/ok.js"></script>'
+    : ''
+  return `<!doctype html><title>${name}Page of ${host}</title><h1>${host}${url}</h1>${scripts}`
+}
+
+export async function start() {
+  const executablePath = process.env.SERPENTS_BROWSER
+  if (!executablePath) throw new Error('set SERPENTS_BROWSER to the path of the browser')
+  const folder = mkdtempSync(join(tmpdir(), 'serpents-test-'))
+  const [key, cert] = ['key.pem', 'cert.pem'].map((name) => join(folder, name))
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '2', '-subj', '/CN=test'], { stdio: 'ignore' })
+  const server = https.createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (request, response) => {
+    const script = request.url.endsWith('.js')
+    response.setHeader('content-type', script ? 'text/javascript' : 'text/html')
+    response.end(script ? `window['${request.headers.host}'] = true` : page({ host: request.headers.host, url: request.url }))
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+
+  const profile = join(folder, 'profile')
+  const browser = await puppeteer.launch({
+    executablePath,
+    userDataDir: profile,
+    headless: false,
+    defaultViewport: null,
+    // The usual test options switch off parts that should be tested.
+    ignoreDefaultArgs: true,
+    args: [
+      '--remote-debugging-port=0',
+      `--user-data-dir=${profile}`,
+      '--no-first-run',
+      '--window-size=1400,880',
+      '--no-proxy-server',
+      '--ignore-certificate-errors',
+      `--host-resolver-rules=MAP * 127.0.0.1:${server.address().port}`,
+      ...(process.platform === 'linux' ? ['--no-sandbox'] : [])
+    ]
+  })
+
+  const worker = await until(
+    () => browser.targets().find((target) => target.type() === 'service_worker' && target.url().includes(ID))?.worker(),
+    'the background script',
+    20
+  )
+  const problems = []
+  let shots = 0
+
+  return {
+    browser,
+    worker,
+    /** Errors on the pages of the browser. */
+    problems,
+    async open(address) {
+      const tab = await browser.newPage()
+      const url = address.includes('://') ? address : `chrome-extension://${ID}/${address}`
+      if (url.includes(ID)) {
+        tab.on('pageerror', (error) => problems.push(`${address}: ${error.message}`))
+        tab.on('console', (message) => message.type() === 'error' && problems.push(`${address}: ${message.text()}`))
+      }
+      await tab.goto(url)
+      await sleep(400)
+      return tab
+    },
+    settings: () => worker.evaluate(async () => (await chrome.storage.local.get('settings')).settings),
+    change: (values) =>
+      worker.evaluate(async (values) => {
+        const { settings = {} } = await chrome.storage.local.get('settings')
+        for (const [group, entries] of Object.entries(values)) settings[group] = { ...settings[group], ...entries }
+        await chrome.storage.local.set({ settings, welcomed: true })
+      }, values),
+    stored: (area, name) => worker.evaluate(async (area, name) => (await chrome.storage[area].get(name))[name], area, name),
+    /** A setting of Chromium itself. */
+    preference: (name) => worker.evaluate((name) => new Promise((resolve) => chrome.settingsPrivate.getPref(name, (pref) => resolve(pref?.value))), name),
+    async shot(tab, name) {
+      if (!process.env.SERPENTS_SHOTS) return
+      mkdirSync(process.env.SERPENTS_SHOTS, { recursive: true })
+      await tab.screenshot({ path: join(process.env.SERPENTS_SHOTS, `${++shots}-${name}.png`) })
+    },
+    async stop() {
+      await browser.close()
+      server.close()
+      server.closeAllConnections()
+      rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+    }
+  }
+}
