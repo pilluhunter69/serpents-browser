@@ -38,7 +38,10 @@ def write_phony(out, name, targets):
 
 
 def codegen(out, ninja):
-    keep = [p for p in ninja_inputs(out, ninja)
+    inputs = ninja_inputs(out, ninja)
+    missing = [p for p in inputs if p.startswith('../') and not (out / p).exists()]
+    print(f'{len(missing)} source files are missing', *missing[:50], sep='\n  ')
+    keep = [p for p in inputs
             if p.startswith(('gen/', 'gen\\', 'obj/', 'obj\\')) and CODEGEN.search(p)]
     write_phony(out, 'codegen', keep)
 

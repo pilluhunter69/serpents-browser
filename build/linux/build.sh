@@ -14,13 +14,10 @@ build_env() {
 case "$1" in
 prepare)
     # Test build: skips the slow whole-program optimisation of release builds.
-    sed -i '/^is_official_build=/d' /repo/flags.linux.gn
     cat >> /repo/flags.linux.gn <<'GN'
-is_official_build=false
 is_component_build=false
 is_cfi=false
 use_thin_lto=false
-dcheck_always_on=false
 v8_symbol_level=0
 GN
     fetch_sources false false ""
