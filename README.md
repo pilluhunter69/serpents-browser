@@ -62,7 +62,7 @@ What Discord shows for each site is in `pages/public/config/discord-sites.json`.
 | Logos and icons | `assets/logos`, then run `python3 build/make_icons.py` |
 | Background pictures | Put them in `assets/backgrounds`. `build/make_scales.py` draws the one that is there |
 | Texts for Discord | `pages/public/config` |
-| Blocked trackers | `pages/public/rules/trackers.json` |
+| Blocked trackers | `python3 build/update_trackers.py` gets the newest list |
 | New tab, side strip and settings pages | `pages/src` |
 | Tabs, toolbar and window | `patches/serpents` |
 
@@ -73,4 +73,6 @@ What Discord shows for each site is in `pages/public/config/discord-sites.json`.
 
 The code in this repository is under the same BSD license as Chromium, see
 [LICENSE](LICENSE). The Pirata One typeface is under the SIL Open Font License.
+The tracker list comes from [EasyPrivacy](https://easylist.to) and is under
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 Logos and the name belong to the Serpents.
