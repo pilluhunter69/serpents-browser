@@ -43,9 +43,8 @@ Your profile is in `%LOCALAPPDATA%\Serpents Browser\User Data`.
 
 ## Protection against scams
 
-Links to fake Roblox, Discord and Steam pages are how most accounts get stolen, so
-the browser looks out for them. Everything is decided on your computer, and nobody
-is told which sites you open.
+Fake Roblox, Discord and Steam pages steal accounts, so the browser looks out for
+them. Everything is decided on your computer, and nobody is told which sites you open.
 
 | Site | What happens |
 | --- | --- |

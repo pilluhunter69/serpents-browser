@@ -46,7 +46,8 @@ export function Question() {
       <p class="file">{file}</p>
       <p>
         {from === 'uploads' ? `It is on ${site}, where anybody can put files.` : `It comes from ${site}, a site this browser does not know.`}{' '}
-        {kind === 'archive' ? 'There can be programs in it, and programs are how most accounts get stolen.' : 'Programs are how most accounts get stolen: they can read your cookies and saved passwords.'}
+        {kind === 'archive' && 'There can be programs in it. '}
+        Unlike a website, a program can read your cookies and saved passwords.
       </p>
       {disguised && kind === 'program' && <p class="error">The name makes it look like a picture or a document, but it is a program.</p>}
       <p>Only download it if you know who made it.</p>

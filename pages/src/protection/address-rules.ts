@@ -13,7 +13,7 @@ export function addressRules({ names, fine }: ProtectionConfig, knownSites: stri
     const all = new RegExp(patterns.join('|') || '(?!)')
     const similar = knownSites.filter((site) => all.test(`/${site}/`) && !isOneOf(site, name.domains))
     return patterns.map((pattern) => ({
-      priority: 1,
+      priority: 2,
       action: { type: 'redirect', redirect: { regexSubstitution: PAGES + warningPage('address', name.name, '\\0') } },
       condition: {
         // The pattern has to match before the first slash after the host. "\0" above is the whole address.

@@ -11,8 +11,8 @@ import { warningPage } from './warning'
 const ADDRESSES = 'addresses'
 const LIST = 1
 const TRUSTED = 2
-/** Which rule wins when several fit. Those in addresses.json have 1. */
-const PRIORITY = { list: 2, allowed: 3 }
+/** Which rule wins when several fit. Those in addresses.json have 2, because they can say who is being imitated. */
+const PRIORITY = { list: 1, allowed: 3 }
 
 const pages = ['main_frame', 'sub_frame'] as chrome.declarativeNetRequest.ResourceType[]
 

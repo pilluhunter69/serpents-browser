@@ -1,7 +1,6 @@
 /**
- * Asks before a program from an unknown site is downloaded. Programs are how
- * accounts usually get stolen: a website cannot reach the cookies and passwords
- * of other sites, but a program can.
+ * Asks before a program from an unknown site is downloaded. A website cannot
+ * reach the cookies and passwords of other sites, but a program can.
  */
 import { getSettings } from '../lib/settings'
 import { hostOf } from '../lib/sites'

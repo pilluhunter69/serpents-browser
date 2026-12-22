@@ -46,7 +46,7 @@ async function download(): Promise<string[]> {
       const response = await fetch(source, { cache: 'no-cache' })
       if (!response.ok) continue
       // One site per line: ||example.com^
-      const sites = [...(await response.text()).matchAll(/^\|\|([a-z0-9.-]+)\^$/gm)].map((match) => match[1]!)
+      const sites = [...(await response.text()).matchAll(/^\|\|([^\s/^*]+)\^$/gm)].map((match) => match[1]!)
       // Should a well-known name ever get on the list by mistake, it keeps working.
       if (sites.length >= FEWEST) return sites.filter((site) => !isOneOf(site, real) && !real.some((domain) => domain.endsWith(`.${site}`)))
     } catch {
