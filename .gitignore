@@ -1,5 +1,6 @@
 node_modules/
 dist/
 __pycache__/
-# Background pictures are added to the finished browser, not to this repository.
+# Pictures by other artists are added to the finished browser, not to this repository.
 assets/backgrounds/
+assets/discord/

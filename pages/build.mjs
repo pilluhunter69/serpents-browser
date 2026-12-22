@@ -11,7 +11,9 @@ const version = process.argv[2] ?? 'development'
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 
+const options = { bundle: true, target: 'chrome150', minify: true, logLevel: 'warning' }
 await build({
+  ...options,
   entryPoints: {
     newtab: join(root, 'src/newtab/index.tsx'),
     sidebar: join(root, 'src/sidebar/index.tsx'),
@@ -19,20 +21,21 @@ await build({
     background: join(root, 'src/background/index.ts')
   },
   outdir: out,
-  bundle: true,
   format: 'esm',
-  target: 'chrome150',
-  minify: true,
   jsx: 'automatic',
   jsxImportSource: 'preact',
   // Images and fonts are files in the folder, not part of the bundle.
-  external: ['/art/*', '/fonts/*'],
-  logLevel: 'warning'
+  external: ['/art/*', '/fonts/*']
 })
+// Scripts that run inside websites cannot be modules.
+await build({ ...options, entryPoints: { webstore: join(root, 'src/webstore/index.ts') }, outdir: out, format: 'iife' })
 
 cpSync(join(root, 'public'), out, { recursive: true })
 cpSync(join(root, '../assets/logos'), join(out, 'art'), { recursive: true })
-if (existsSync(join(root, '../assets/fonts'))) cpSync(join(root, '../assets/fonts'), join(out, 'fonts'), { recursive: true })
+cpSync(join(root, '../assets/fonts'), join(out, 'fonts'), { recursive: true })
+// The pictures for Discord are optional, just like the backgrounds.
+const discord = join(root, '../assets/discord')
+if (existsSync(discord)) cpSync(discord, join(out, 'art/discord'), { recursive: true })
 
 // Any picture in assets/backgrounds becomes a new tab background.
 const backgrounds = join(root, '../assets/backgrounds')

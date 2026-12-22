@@ -1,0 +1,111 @@
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+
+.strip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 48px;
+  height: 100%;
+  padding: 4px 0 8px;
+}
+
+.sites {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--accent);
+  text-decoration: none;
+  transition: background 0.14s var(--ease), color 0.14s var(--ease), opacity 0.14s var(--ease);
+}
+
+.item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.item:active {
+  background: var(--border);
+}
+
+.item[aria-current] {
+  background: var(--panel);
+  color: var(--text);
+}
+
+.item:focus-visible {
+  outline-offset: -2px;
+}
+
+.item.dragged {
+  opacity: 0.35;
+}
+
+.brand {
+  margin-bottom: 6px;
+}
+
+.brand img {
+  width: 24px;
+}
+
+.quiet {
+  color: #6b6b6b;
+}
+
+.badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-width: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
+  color: #0b0b0b;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+
+/* The line next to the open page: the same line the tabs have, turned upright. */
+.marker {
+  position: absolute;
+  top: -9px;
+  left: 0;
+  z-index: 1;
+  width: 2px;
+  height: 18px;
+  border-radius: 1px;
+  background: var(--text);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.26s var(--ease), opacity 0.16s var(--ease);
+}

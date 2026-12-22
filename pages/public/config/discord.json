@@ -1,0 +1,11 @@
+{
+  "clientId": "",
+  "largeImage": "serpents_logo",
+  "largeText": "Serpents Browser",
+  "smallImage": "serpents_icon",
+  "smallText": "Serpents Browser",
+  "button": {
+    "label": "Join the Serpents",
+    "url": "https://discord.gg/bS6uchJvg2"
+  }
+}

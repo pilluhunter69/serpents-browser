@@ -1,4 +1,10 @@
 /* Shared look of all Serpents pages. The variables are set by lib/theme.ts. */
+@font-face {
+  font-family: 'Pirata One';
+  src: url('/fonts/pirata-one.woff2') format('woff2');
+  font-display: block;
+}
+
 :root {
   --bg: #0b0b0b;
   --bg2: #151515;
@@ -15,6 +21,7 @@
   --radius-sm: 6px;
   --radius-lg: 14px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --display: 'Pirata One', serif;
   --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   color-scheme: dark;
 }
@@ -142,14 +149,19 @@ p {
   display: grid;
   place-items: center;
   flex: none;
-  overflow: hidden;
-  border-radius: 22%;
+  line-height: 1;
 }
 
 .site-icon img {
   display: block;
   width: 100%;
   height: 100%;
+  border-radius: 22%;
+}
+
+.site-icon b {
+  font-family: var(--display);
+  font-weight: 400;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -166,4 +178,280 @@ p {
 .still *::after {
   transition-duration: 0s !important;
   animation-duration: 0s !important;
+}
+
+/* ── Controls shared by the new tab panel and the settings page ─────────── */
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 52px;
+  padding: 10px 0;
+}
+
+.row-text {
+  min-width: 0;
+}
+
+.row-text p {
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.toggle {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid #4a4a4a;
+  border-radius: 11px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+
+.toggle::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.2s var(--ease), background 0.16s var(--ease);
+}
+
+.toggle:hover {
+  border-color: var(--accent);
+}
+
+.toggle:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.toggle:checked::before {
+  transform: translateX(16px);
+  background: #0b0b0b;
+}
+
+.toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
+.slider input {
+  appearance: none;
+  width: 150px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider input::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(to right, var(--accent) var(--fill), #4a4a4a var(--fill));
+}
+
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.slider output {
+  width: 40px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.select {
+  flex: none;
+  max-width: 260px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.select:hover {
+  background: var(--hover);
+}
+
+.error {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.grow {
+  flex: 1;
+}
+
+/* A thin line under whatever is selected or pointed at, like the tabs have. */
+.line {
+  position: relative;
+}
+
+.line::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--text);
+  transform: scaleX(0);
+  transition: transform 0.26s var(--ease);
+}
+
+.line:hover::after,
+.line:focus-visible::after,
+.line[aria-current]::after {
+  transform: scaleX(1);
+}
+
+.dialog {
+  width: min(400px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: inherit;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.dialog[open] {
+  animation: appear 0.18s var(--ease);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px;
+}
+
+.dialog h2 {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.dialog label {
+  margin-top: 8px;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.dialog footer {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.pictures .error {
+  grid-column: 1 / -1;
+}
+
+.picture {
+  position: relative;
+}
+
+.picture > button:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.7;
+  transition: opacity 0.16s var(--ease);
+}
+
+.picture > button:first-child:hover {
+  color: var(--text);
+}
+
+.picture > button:hover img,
+.picture > button[aria-checked='true'] img {
+  opacity: 1;
+}
+
+.picture > button[aria-checked='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  color: var(--text);
+}
+
+.picture-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  transition: opacity 0.14s var(--ease);
+}
+
+.picture:hover .picture-remove,
+.picture-remove:focus-visible {
+  opacity: 1;
 }

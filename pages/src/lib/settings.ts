@@ -11,7 +11,7 @@ export interface Site {
 }
 
 export interface Settings {
-  appearance: { theme: ThemeId; accent: string; radius: number; animations: boolean }
+  appearance: { theme: ThemeId; accent: string; radius: number; compact: boolean; animations: boolean }
   newTab: {
     /** '' for none, 'file:<name>' for a bundled picture, 'own:<id>' for one the user added. null: first bundled one. */
     background: string | null
@@ -29,10 +29,14 @@ export interface Settings {
   updates: { check: boolean }
 }
 
-export const THEMES: Record<ThemeId, { name: string; bg: string; bg2: string; panel: string; hover: string; border: string; muted: string }> = {
-  dark: { name: 'Serpent Dark', bg: '#0B0B0B', bg2: '#151515', panel: '#1B1B1B', hover: '#222222', border: '#2A2A2A', muted: '#8F8F8F' },
-  midnight: { name: 'Midnight', bg: '#000000', bg2: '#0A0A0A', panel: '#121212', hover: '#1A1A1A', border: '#222222', muted: '#8A8A8A' },
-  graphite: { name: 'Graphite', bg: '#131313', bg2: '#1A1A1A', panel: '#222222', hover: '#2A2A2A', border: '#333333', muted: '#999999' }
+/**
+ * The shades of black. The browser window uses the same ones: `shade` is what
+ * gets added to every dark surface (see ui/color/serpents_look.h in the patches).
+ */
+export const THEMES: Record<ThemeId, { name: string; shade: number; bg: string; bg2: string; panel: string; hover: string; border: string; muted: string }> = {
+  dark: { name: 'Serpent dark', shade: 0, bg: '#0B0B0B', bg2: '#151515', panel: '#1B1B1B', hover: '#222222', border: '#2A2A2A', muted: '#8F8F8F' },
+  midnight: { name: 'Midnight', shade: -11, bg: '#000000', bg2: '#0A0A0A', panel: '#101010', hover: '#171717', border: '#1F1F1F', muted: '#8A8A8A' },
+  graphite: { name: 'Graphite', shade: 8, bg: '#131313', bg2: '#1D1D1D', panel: '#232323', hover: '#2A2A2A', border: '#323232', muted: '#999999' }
 }
 
 export const ACCENTS = [
@@ -50,7 +54,7 @@ const twitch = { title: 'Twitch', url: 'https://www.twitch.tv/' }
 const spotify = { title: 'Spotify', url: 'https://open.spotify.com/' }
 
 export const DEFAULTS: Settings = {
-  appearance: { theme: 'dark', accent: '#A8A8A8', radius: 10, animations: true },
+  appearance: { theme: 'dark', accent: '#A8A8A8', radius: 10, compact: false, animations: true },
   newTab: {
     background: null,
     dim: 15,

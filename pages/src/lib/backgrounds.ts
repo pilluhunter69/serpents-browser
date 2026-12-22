@@ -7,8 +7,8 @@ export interface Background {
   name: string
   url: string
   own: boolean
-  /** Where the picture already shows the name: size of the picture and the lower edge of the text, in pixels. */
-  title: { width: number; height: number; bottom: number } | null
+  /** Set when the picture already shows the name: size of the picture and where the text is, in pixels. */
+  title: { width: number; height: number; left: number; right: number; bottom: number } | null
 }
 
 const STORE = 'pictures'
