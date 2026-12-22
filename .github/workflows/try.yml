@@ -1,0 +1,36 @@
+name: try-installer
+on: { push: { branches: [try-installer] } }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends g++-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
+      - run: |
+          x86_64-w64-mingw32-g++ -std=c++20 -municode -mwindows -static -s -DUNICODE try/fake_setup.cpp -o setup.exe
+          python3 - <<'PY'
+          import sys,struct,pathlib,os; sys.path.insert(0,'build'); import package
+          w=pathlib.Path('out'); w.mkdir(); package.build_installer(w.resolve()/'Setup.exe','0.1.0',w.resolve())
+          s=open('setup.exe','rb').read(); a=os.urandom(3_000_000)
+          open('out/Setup.exe','ab').write(s+a+struct.pack('<QQ8s',len(s),len(a),b'SERPENT1'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: out/Setup.exe }
+  look:
+    needs: build
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: setup }
+      - shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          function Shot($name) { $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $i.Save("$pwd\shots\$name.png") }
+          mkdir shots | Out-Null
+          $p=Start-Process .\Setup.exe -PassThru; Start-Sleep 3; Shot installing; Start-Sleep 2; Shot done; $p.WaitForExit(20000) | Out-Null; "exit code $($p.ExitCode)"
+          $env:FAKE_CODE='7'; $p=Start-Process .\Setup.exe -PassThru; Start-Sleep 7; Shot failed; $p.CloseMainWindow() | Out-Null; $p.WaitForExit(8000) | Out-Null; "exit code after a failure $($p.ExitCode)"
+          $env:FAKE_CODE='0'; $p=Start-Process .\Setup.exe '/silent' -PassThru -Wait; "silent exit code $($p.ExitCode)"
+          Get-Content C:\Users\Public\setup.log; "left in the temporary folder:"; Get-ChildItem $env:TEMP -Filter 'Serpents*' | Select-Object Name
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots }
