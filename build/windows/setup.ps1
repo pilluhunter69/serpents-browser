@@ -23,4 +23,9 @@ if (-not (Test-Path $sdk)) {
   $process = Start-Process -FilePath $installer -ArgumentList $features -PassThru -Wait
   if ($process.ExitCode -ne 0 -or -not (Test-Path $sdk)) { throw "the Windows SDK could not be installed ($($process.ExitCode))" }
 }
+# Changed source files get the date this run started on, which is the same on all
+# machines. Otherwise the last machine would compile everything once more.
+$started = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID" --jq .created_at
+if ($LASTEXITCODE) { throw 'could not ask when this run started' }
+"SERPENTS_TIME=$([DateTimeOffset]::Parse($started).ToUnixTimeSeconds())" >> $env:GITHUB_ENV
 Get-PSDrive C, D | Format-Table Name, Used, Free

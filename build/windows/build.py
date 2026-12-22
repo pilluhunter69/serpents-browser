@@ -110,9 +110,12 @@ def prepare(*mode):
         "spec = importlib.util.spec_from_file_location('serpents_windows', sys.path[0] + '/build.py')\n"
         'module = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(module)\n'
         'apply_changes = module.apply_changes\n', encoding='utf-8')
-    if 'fast' in mode:
-        with open(ROOT / 'flags.windows.gn', 'a', encoding='utf-8') as flags:
-            flags.write('\nuse_thin_lto=false\n')
+    with open(ROOT / 'flags.windows.gn', 'a', encoding='utf-8') as flags:
+        # This would make Chromium's own settings pages open a little faster, but
+        # needs half of the browser compiled before anything else can start.
+        flags.write('\nenable_webui_generate_code_cache=false\n')
+        if 'fast' in mode:
+            flags.write('use_thin_lto=false\n')
     run(sys.executable, 'prepare_serpents.py', '--ci', cwd=ROOT)
 
 
@@ -130,6 +133,7 @@ def own():
 
 
 def shard(count, index):
+    ninja('update.log', 1, 'build.ninja')
     shards.split(OUT, NINJA, int(count), int(index))
     started = time.time()
     code = ninja('shard.log', 5, '-f', 'shard.ninja', 'serpents_shard')
@@ -222,6 +226,7 @@ def pack(folder):
             with open(piece, 'wb') as target:
                 for _ in range(CHUNK_BLOCKS):
                     target.write(tree.read(BLOCK))
+            (piece.parent / 'size').write_text(str(piece.stat().st_size), encoding='ascii')
             print('piece', number, piece.stat().st_size)
             number += 1
     whole.unlink()

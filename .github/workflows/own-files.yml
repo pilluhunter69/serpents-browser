@@ -31,7 +31,7 @@ jobs:
       - name: Set up the build folder
         run: bash serpents/build/linux/setup.sh
       - name: Get the prepared source
-        run: bash serpents/build/linux/fetch.sh ${{ inputs.run }} ${{ inputs.result }} /tmp/down
+        run: bash serpents/build/fetch.sh ${{ inputs.run }} ${{ inputs.result }} /tmp/down
       - name: Unpack
         run: bash serpents/build/linux/unpack.sh
       - name: Apply the current changes
