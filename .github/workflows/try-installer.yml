@@ -1,0 +1,56 @@
+# Shows the window of the installer on a Windows machine, with a pretend setup
+# inside that waits a few seconds. For changes to installer/. The pictures are
+# added to the preview on the Releases page.
+name: try-installer
+on: workflow_dispatch
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends g++-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
+      - name: Build one that works and one that fails
+        run: |
+          mkdir out && cd out
+          echo '#include <windows.h>
+          int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) { Sleep(6000); return CODE; }' > pretend.cpp
+          head -c 3000000 /dev/zero > browser.7z
+          for code in 0 14; do
+            x86_64-w64-mingw32-g++ -O2 -mwindows -static -DCODE=$code pretend.cpp -o setup.exe
+            python3 - $code <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, '../build')
+          import package
+          target = Path(f'installer-{sys.argv[1]}.exe').resolve()
+          package.build_installer(target, '1.0.0', Path.cwd())
+          package.write_installer(target, Path('setup.exe'), Path('browser.7z'))
+          PY
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: installers, path: out/installer-*.exe, retention-days: 1 }
+
+  show:
+    needs: build
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: installers }
+      - name: Take pictures
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+            [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+            $picture.Save("$pwd\shots\$name.png")
+          }
+          New-Item -ItemType Directory shots | Out-Null
+          Start-Process .\installer-0.exe; Start-Sleep 3; Shot 'installing'; Start-Sleep 4; Shot 'done'; Start-Sleep 3
+          Start-Process .\installer-14.exe; Start-Sleep 9; Shot 'failed'
+          Compress-Archive shots pictures-installer.zip
+      - run: gh release upload preview pictures-installer.zip --clobber -R ${{ github.repository }}
+        env: { GH_TOKEN: '${{ github.token }}' }

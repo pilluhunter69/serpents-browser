@@ -12,6 +12,7 @@ workflow and press **Run workflow**.
 | `package` | Makes the installer from a `windows` build and puts it on the Releases page |
 | `test-windows` | Installs a release on a fresh Windows machine and uses it |
 | `test-online` | Tries the Linux version with real websites and the web store |
+| `try-installer` | Shows the window of the installer on a Windows machine |
 | `checks` | Runs on every change: pages, Discord helper and scripts |
 
 The compile is split over many machines. One machine prepares the source code,
