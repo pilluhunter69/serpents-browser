@@ -43,8 +43,6 @@ jobs:
         run: python C:\b\serpents\build\windows\build.py codegen
       - name: Compile our own files
         run: python C:\b\serpents\build\windows\build.py own
-      - uses: actions/upload-artifact@v4
-        with: { name: own, path: 'C:\b\build\own.log', retention-days: 7 }
       - name: Pack
         run: python C:\b\serpents\build\windows\build.py pack ${{ github.workspace }}\tree
       - uses: ./serpents/.github/actions/save-tree
@@ -101,9 +99,6 @@ jobs:
       - name: Apply the current changes
         if: inputs.reuse != ''
         run: python C:\b\serpents\build\windows\build.py update; python C:\b\serpents\build\windows\build.py own
-      - uses: actions/upload-artifact@v4
-        if: inputs.reuse != ''
-        with: { name: own, path: 'C:\b\build\own.log', retention-days: 7 }
       - name: Compile what is left and link
         run: python C:\b\serpents\build\windows\build.py link
       - name: Save the state for the next build

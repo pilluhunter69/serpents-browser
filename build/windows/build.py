@@ -60,7 +60,7 @@ def visual_studio():
     return {**variables, 'DEPOT_TOOLS_WIN_TOOLCHAIN': '0'}
 
 
-def ninja(log, hours, *arguments):
+def ninja(log, hours, *arguments, show_all=False):
     """Runs ninja and keeps going after errors. Stops it in time to save the results."""
     command = [str(NINJA), '-k', '0', '-C', str(OUT), *arguments]
     print('+', *command, flush=True)
@@ -79,6 +79,8 @@ def ninja(log, hours, *arguments):
                 break
             time.sleep(5)
     lines = (ROOT / 'build' / log).read_text(encoding='utf-8', errors='replace').splitlines()
+    if show_all:
+        print(*[line[:500] for line in lines if not line.startswith('[')][:1500], sep='\n')
     print(*lines[-5:], sep='\n')
     errors = [line for line in lines if ERROR.search(line)]
     (ROOT / 'build' / 'errors.txt').write_text('\n'.join(errors[:300]) + '\n' if errors else '', encoding='utf-8')
@@ -120,7 +122,7 @@ def codegen():
 
 def own():
     ninja('own.log', 1, 'build.ninja')
-    ninja('own.log', 1, *shards.own_targets(OUT, NINJA))
+    ninja('own.log', 1, *shards.own_targets(OUT, NINJA), show_all=True)
 
 
 def shard(count, index):

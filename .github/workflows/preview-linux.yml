@@ -44,8 +44,6 @@ jobs:
         run: bash serpents/build/linux/docker.sh codegen
       - name: Compile our own files
         run: bash serpents/build/linux/docker.sh own
-      - uses: actions/upload-artifact@v4
-        with: { name: own, path: build/own.log, retention-days: 7 }
       - name: Pack
         run: |
           mkdir -p /tmp/up && zstd -q -T0 -3 /tmp/chromium-builder.tar -o /tmp/up/image.tar.zst && rm /tmp/chromium-builder.tar
@@ -105,9 +103,6 @@ jobs:
       - name: Apply the current changes
         if: inputs.reuse != ''
         run: bash serpents/build/linux/docker.sh update && bash serpents/build/linux/docker.sh own
-      - uses: actions/upload-artifact@v4
-        if: inputs.reuse != ''
-        with: { name: own, path: build/own.log, retention-days: 7 }
       - name: Compile what is left and link
         run: bash serpents/build/linux/docker.sh link
       - name: Save the state for the next build

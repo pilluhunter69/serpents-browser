@@ -1,0 +1,55 @@
+# How the parts fit together
+
+Serpents Browser is Chromium with a small set of changes on top. Everything that
+can live outside Chromium does, so most changes do not need a new compile.
+
+```
+patches/serpents   changes to Chromium's own code (window, tabs, colors, name)
+overlay            files that replace Chromium's (icons)
+pages              new tab page, side strip, settings page and background work
+helper             small program that talks to the Discord app
+installer          the window shown while the browser is being installed
+assets             logos, fonts and pictures
+build              scripts that put it all together
+.github/workflows  the same, on GitHub's machines
+```
+
+## Patches
+
+`patches/serpents/series` lists the patches in the order they are applied, after
+those of ungoogled-chromium.
+
+| Patch | What it does |
+| --- | --- |
+| `look` | Colors, floating tabs, the line under the open tab, address bar in the middle, compact mode |
+| `sidebar` | Gives the side strip its place in the window |
+| `pages` | Registers the built-in pages and the Discord helper, and lets the pages change settings |
+| `branding` | Name, file details and registration with Windows |
+| `defaults` | Memory saver, passwords, forms, downloads, adding extensions |
+| `extensions` | Extensions update themselves |
+| `search` | Google as the default search engine |
+
+## Built-in pages
+
+The pages are a Chromium extension that is part of the browser. Its manifest is in
+`chrome/browser/extensions/serpents_extension.h` (in the `pages` patch) and its
+files are in the folder `resources/serpents` next to the browser.
+
+- **Settings** are in `pages/src/lib/settings.ts`. Every page and the background
+  script see a change right away. Settings of Chromium itself go through
+  `pages/src/lib/chromium.ts`.
+- **The side strip** is `sidebar.html`. The window reads its width from the title
+  of the page, for example `width:48`.
+- **The background script** switches the tracker list, counts what was blocked,
+  tells Discord about the open tab and looks for updates. The browser stops it
+  when there is nothing to do.
+- **Theme, accent and compact mode** are three settings of the browser
+  (`serpents.shade`, `serpents.accent`, `serpents.compact`). The background script
+  sets them, and `chrome/browser/ui/serpents_look.cc` applies them to the window.
+
+## Discord
+
+A page cannot reach the Discord app, so the browser starts `serpents-helper`, a
+[native messaging host](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
+`pages/src/lib/discord.ts` decides what to show and the helper delivers it. Private
+windows are never described.

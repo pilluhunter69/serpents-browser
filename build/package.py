@@ -3,7 +3,8 @@
 
   package.py BROWSER VERSION OUT
 
-BROWSER is the folder made by "build/windows/build.py collect". The result is
+BROWSER is the folder made by "build/windows/build.py collect", or an installer
+made by this script, to put newer pages or other pictures into it. The result is
 OUT/Serpents-Browser-Setup.exe and OUT/Serpents-Browser-portable.zip.
 
 This adds everything that is not Chromium: the pages (pages/), the Discord
@@ -39,7 +40,8 @@ def extension_id():
 def add_resources(resources, version, system):
     """Adds the pages and the helper to the "resources" folder of a browser."""
     run('node', 'build.mjs', version, cwd=ROOT / 'pages')
-    shutil.copytree(ROOT / 'pages' / 'dist' / 'serpents', resources / 'serpents', dirs_exist_ok=True)
+    shutil.rmtree(resources / 'serpents', ignore_errors=True)
+    shutil.copytree(ROOT / 'pages' / 'dist' / 'serpents', resources / 'serpents')
 
     folder = resources / 'serpents_helper'
     folder.mkdir(parents=True, exist_ok=True)
@@ -68,11 +70,41 @@ def build_installer(target, version, work):
         cwd=ROOT / 'installer')
 
 
+FOOTER = struct.Struct('<QQ8s')
+MARK = b'SERPENT1'
+
+
+def write_installer(target, setup, archive):
+    """Appends both files and their sizes to the program, see installer.cpp."""
+    with open(target, 'ab') as output:
+        for part in (setup, archive):
+            with open(part, 'rb') as source:
+                shutil.copyfileobj(source, output, 1 << 24)
+        output.write(FOOTER.pack(setup.stat().st_size, archive.stat().st_size, MARK))
+
+
+def read_installer(installer, folder):
+    """The opposite of write_installer()."""
+    with open(installer, 'rb') as source:
+        source.seek(-FOOTER.size, os.SEEK_END)
+        end = source.tell()
+        setup_size, archive_size, mark = FOOTER.unpack(source.read())
+        if mark != MARK:
+            sys.exit(f'{installer} was not made by this script')
+        source.seek(end - setup_size - archive_size)
+        (folder / 'setup.exe').write_bytes(source.read(setup_size))
+        (folder / 'chrome.packed.7z').write_bytes(source.read(archive_size))
+    run('7z', 'x', '-bso0', f'-o{folder}', folder / 'chrome.packed.7z')
+
+
 def main():
     browser, version, out = Path(sys.argv[1]).resolve(), sys.argv[2], Path(sys.argv[3]).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as name:
+    with tempfile.TemporaryDirectory() as name, tempfile.TemporaryDirectory() as source_name:
         work = Path(name)
+        if browser.is_file():
+            read_installer(browser, Path(source_name))
+            browser = Path(source_name)
         run('7z', 'x', '-bso0', f'-o{work}', browser / 'chrome.7z')
         application = work / 'Chrome-bin'
         version_folder = next(folder for folder in application.iterdir() if re.fullmatch(r'\d+(\.\d+){3}', folder.name))
@@ -85,12 +117,7 @@ def main():
 
         installer = out / 'Serpents-Browser-Setup.exe'
         build_installer(installer, version, work)
-        setup, archive = browser / 'setup.exe', work / 'chrome.packed.7z'
-        with open(installer, 'ab') as target:
-            for part in (setup, archive):
-                with open(part, 'rb') as source:
-                    shutil.copyfileobj(source, target, 1 << 24)
-            target.write(struct.pack('<QQ8s', setup.stat().st_size, archive.stat().st_size, b'SERPENT1'))
+        write_installer(installer, browser / 'setup.exe', work / 'chrome.packed.7z')
 
         portable = out / 'Serpents-Browser-portable.zip'
         portable.unlink(missing_ok=True)

@@ -37,7 +37,11 @@ cpSync(join(root, '../assets/fonts'), join(out, 'fonts'), { recursive: true })
 const discord = join(root, '../assets/discord')
 if (existsSync(discord)) cpSync(discord, join(out, 'art/discord'), { recursive: true })
 
-// Any picture in assets/backgrounds becomes a new tab background.
+/** "snake-pattern.jpg" becomes "Snake pattern". */
+const nameOf = (file) => file.replace(/\.\w+$/, '').replace(/[-_]+/g, ' ').replace(/^./, (letter) => letter.toUpperCase())
+
+// Any picture in assets/backgrounds becomes a new tab background. The first one
+// is used until the user picks another; backgrounds.json can set names and order.
 const backgrounds = join(root, '../assets/backgrounds')
 mkdirSync(join(out, 'backgrounds'), { recursive: true })
 let list = []
@@ -46,9 +50,9 @@ if (existsSync(backgrounds)) {
   const names = existsSync(join(backgrounds, 'backgrounds.json')) ? JSON.parse(readFileSync(join(backgrounds, 'backgrounds.json'), 'utf8')) : {}
   const order = Object.keys(names)
   list = readdirSync(backgrounds)
-    .filter((file) => /\.(jpe?g|png|webp|avif|gif)$/i.test(file))
+    .filter((file) => /\.(jpe?g|png|webp|avif|gif|svg)$/i.test(file))
     .sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999))
-    .map((file) => ({ file, name: names[file]?.name ?? file.replace(/\.\w+$/, '').replace(/[-_]+/g, ' '), title: names[file]?.title ?? null }))
+    .map((file) => ({ file, name: names[file]?.name ?? nameOf(file), title: names[file]?.title ?? null }))
 }
 writeFileSync(join(out, 'backgrounds', 'index.json'), JSON.stringify(list, null, 2))
 writeFileSync(join(out, 'version.json'), JSON.stringify({ version }) + '\n')

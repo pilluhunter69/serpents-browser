@@ -42,7 +42,8 @@ own)
     ninja -C out/Default build.ninja
     targets="$(shards own)"
     ninja -k 0 -C out/Default $targets > /repo/build/own.log 2>&1 || echo "some of our own files do not compile"
-    tail -n 3 /repo/build/own.log
+    # Everything except the progress lines.
+    grep -v '^\[' /repo/build/own.log | cut -c1-500 | head -n 1500 || true
     ;;
 shard)
     build_env
