@@ -200,6 +200,10 @@ def main():
         save(banner((171 * factor, 32 * factor), '#1B1B1B'), folder / 'product_logo.png')
         save(banner((171 * factor, 32 * factor), '#FFFFFF'), folder / 'product_logo_white.png')
         save(square(16 * factor), folder / 'favicon_product.png')
+        mark = Image.new('RGBA', (16 * factor, 16 * factor))
+        head = svg('head.svg', 12 * factor, '#FFFFFF')
+        mark.alpha_composite(head, ((mark.width - head.width) // 2, (mark.height - head.height) // 2))
+        save(mark, THEME / f'default_{percent}_percent' / 'common' / 'favicon_ntp.png')
     for path in sorted((ROOT / 'overlay').rglob('favicon_*.png')):
         if path.name != 'favicon_product.png':
             grey(path)

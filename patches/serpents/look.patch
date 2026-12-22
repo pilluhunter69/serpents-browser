@@ -884,6 +884,19 @@ index be2907861d483b48576a7c7e87f8c9cc59840afc..617031d91bce23280a119c9bb55526a0
    // AppMenuIconController::Delegate:
    void UpdateTypeAndSeverity(
        AppMenuIconController::TypeAndSeverity type_and_severity) override;
+diff --git a/components/fullscreen_control/color_mixer.cc b/components/fullscreen_control/color_mixer.cc
+index 1e78f84f84484c452d31c31929e7b428fd7b1c3a..d299faae9e64f440e11225613aecaedef8c2518e 100644
+--- a/components/fullscreen_control/color_mixer.cc
++++ b/components/fullscreen_control/color_mixer.cc
+@@ -16,7 +16,7 @@ void AddColorMixer(ui::ColorProvider* provider,
+                    const ui::ColorProviderKey& key) {
+   ui::ColorMixer& mixer = provider->AddMixer();
+   mixer[color::kFullscreenNotificationOpaqueBackgroundColor] = {
+-      SkColorSetRGB(0x28, 0x2c, 0x32)};
++      SkColorSetRGB(0x1b, 0x1b, 0x1b)};
+   mixer[color::kFullscreenNotificationTransparentBackgroundColor] = {
+       ui::SetAlpha(color::kFullscreenNotificationOpaqueBackgroundColor, 0xcc)};
+ }
 diff --git a/components/security_interstitials/core/browser/resources/interstitial_ssl.css b/components/security_interstitials/core/browser/resources/interstitial_ssl.css
 index 9faae51879702ed077d5afd09d6f3cc57e843257..e2696a4c167227b20be91101feaef83c90de6f77 100644
 --- a/components/security_interstitials/core/browser/resources/interstitial_ssl.css
