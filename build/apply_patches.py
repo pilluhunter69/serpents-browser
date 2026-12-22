@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 serpents = Path(__file__).resolve().parent.parent
@@ -67,12 +68,17 @@ def main():
         print('applying', patch.relative_to(serpents), flush=True)
         subprocess.run(['git', 'apply', '--whitespace=nowarn', str(patch)],
                        cwd=tree, env=env, check=True)
+    # The date decides what gets compiled again. SERPENTS_TIME sets it for changed
+    # files, so that several machines building the same thing agree about it.
+    now = int(os.environ.get('SERPENTS_TIME') or time.time()) * 10**9
     unchanged = 0
-    for name, (content, mtime) in before.items():
+    for name in {*touched, *before}:
         file = tree / name
-        if file.exists() and file.read_bytes() == content:
-            os.utime(file, ns=(mtime, mtime))
-            unchanged += 1
+        content, mtime = before.get(name, (None, now))
+        if file.exists():
+            same = file.read_bytes() == content
+            unchanged += same
+            os.utime(file, ns=(mtime, mtime) if same else (now, now))
     print(f'{len(touched)} files patched, {unchanged} of them same as before')
 
 

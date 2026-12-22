@@ -9,4 +9,7 @@ git clone -q --depth 1 --recurse-submodules --shallow-submodules --branch "$LINU
 cp -a /tmp/base/. .
 rm -rf /tmp/base
 wait
+# Changed source files get the date this run started on, which is the same on all
+# machines. Otherwise the last machine would compile everything once more.
+echo "SERPENTS_TIME=$(date -d "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)" +%s)" >> "$GITHUB_ENV"
 df -h /

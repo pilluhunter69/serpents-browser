@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs inside the build container. Usage: build.sh prepare|codegen|own|shard COUNT INDEX|merge PARTS_DIR|link|update
+# Runs inside the build container. Usage: build.sh prepare|update|codegen|own|shard COUNT INDEX|link
 # Uses the functions of the ungoogled-chromium-portablelinux project, checked out at /repo.
 set -euxo pipefail
 SERPENTS=/repo/serpents
@@ -19,6 +19,7 @@ is_component_build=false
 is_cfi=false
 use_thin_lto=false
 v8_symbol_level=0
+enable_webui_generate_code_cache=false
 GN
     fetch_sources false false ""
     apply_patches
@@ -50,6 +51,7 @@ own)
     ;;
 shard)
     build_env
+    ninja -C out/Default build.ninja
     shards split "$2" "$3"
     touch /repo/build/shard.stamp
     sleep 1
@@ -57,24 +59,9 @@ shard)
     # Keep going after an error, so one run shows every mistake at once.
     timeout -k 5m -s INT 18000s ninja -k 0 -C out/Default -f shard.ninja serpents_shard > /repo/build/shard.log 2>&1 || rc=$?
     tail -n 5 /repo/build/shard.log
-    grep -nE "^FAILED|error:|fatal error|ld.lld: error" /repo/build/shard.log | head -n 200 > /repo/build/errors.txt || true
-    cd out/Default
     mkdir -p /repo/build/part
-    find . -type f -newer /repo/build/shard.stamp ! -name '*.ninja' -print0 |
-        tar --format=posix --null -T - -cf - | zstd -q -T0 -3 -o /repo/build/part/part.tar.zst
-    cp /repo/build/errors.txt /repo/build/part/
+    grep -nE "^FAILED|error:|fatal error|ld.lld: error" /repo/build/shard.log | head -n 200 > /repo/build/part/errors.txt || true
     echo "ninja finished with code $rc"
-    ;;
-merge)
-    for part in "$2"/*/part.tar.zst; do
-        dir="$(dirname "$part")"
-        zstd -d -q -c "$part" > "$dir/part.tar" && rm "$part"
-        mkdir -p "$dir/records"
-        tar -xf "$dir/part.tar" -C "$dir/records" --wildcards './.ninja_*'
-        tar -xf "$dir/part.tar" -C "$_out_dir" --exclude='./.ninja_*'
-        rm "$dir/part.tar"
-    done
-    shards merge "$2"/*/records
     ;;
 link)
     build_env

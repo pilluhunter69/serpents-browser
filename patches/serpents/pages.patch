@@ -41,6 +41,22 @@ index bd2a07c23d32c101ba6af616c107bf57c7bd78fe..1142a535c873581f5afbc5e2d2dd0a6c
      "context_menu_helpers.cc",
      "context_menu_helpers.h",
      "context_menu_matcher.cc",
+diff --git a/chrome/browser/extensions/api/downloads/downloads_api.cc b/chrome/browser/extensions/api/downloads/downloads_api.cc
+index bc8582a0c8ac3846333150a74b8433cc48a7b15d..b3c4aed1fd616fc14db246eb1a2aee9d66037700 100644
+--- a/chrome/browser/extensions/api/downloads/downloads_api.cc
++++ b/chrome/browser/extensions/api/downloads/downloads_api.cc
+@@ -1022,8 +1022,10 @@ class ExtensionDownloadsEventRouterData : public base::SupportsUserData::Data {
+       weak_ptr_factory_;
+ };
+ 
++// Long enough to answer the question about programs from unknown sites, see
++// pages/src/protection in the Serpents Browser project.
+ base::TimeDelta ExtensionDownloadsEventRouterData::determine_filename_timeout_ =
+-    base::Seconds(15);
++    base::Minutes(2);
+ 
+ ExtensionDownloadsEventRouterData::DeterminerInfo::DeterminerInfo(
+     const ExtensionId& e_id,
 diff --git a/chrome/browser/extensions/api/messaging/launch_context_posix.cc b/chrome/browser/extensions/api/messaging/launch_context_posix.cc
 index 686da413362f5b3acd72bd1cf78601fc5ad67c18..4a1caf39c25baab2b4f3b96ecf408d5fa81a13da 100644
 --- a/chrome/browser/extensions/api/messaging/launch_context_posix.cc
@@ -152,10 +168,10 @@ index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..9065561cbc4d569e710da8ada1a173c5
      AddChromeApp();
 diff --git a/chrome/browser/extensions/serpents_extension.h b/chrome/browser/extensions/serpents_extension.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..5921883c56b63816738651529d99913ff1c6c1fa
+index 0000000000000000000000000000000000000000..6ff2db0ec47f6961588d475d740393ad4bfbdb19
 --- /dev/null
 +++ b/chrome/browser/extensions/serpents_extension.h
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,85 @@
 +// Serpents Browser
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -200,17 +216,30 @@ index 0000000000000000000000000000000000000000..5921883c56b63816738651529d99913f
 +    "AwZoWtslRopn2cEM3fWjj4UWORj9ceZ/TtTbaSVkaV5LlL4mUEiRUpyPTBrkvLYR"
 +    "fQIDAQAB"
 +    R"(",
-+  "incognito": "spanning",
++  "incognito": "split",
 +  "background": { "service_worker": "background.js", "type": "module" },
 +  "chrome_url_overrides": { "newtab": "newtab.html" },
 +  "options_page": "settings.html",
 +  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
 +  "permissions": [
-+    "alarms", "contextMenus", "declarativeNetRequest",
-+    "declarativeNetRequestFeedback", "favicon", "history", "management",
-+    "nativeMessaging", "search", "settingsPrivate", "storage", "tabs",
-+    "unlimitedStorage"
++    "alarms", "browsingData", "contentSettings", "contextMenus",
++    "declarativeNetRequest", "declarativeNetRequestFeedback", "downloads",
++    "favicon", "history", "management", "nativeMessaging", "scripting",
++    "search", "settingsPrivate", "storage", "tabs", "unlimitedStorage",
++    "webNavigation"
 +  ],
++  "host_permissions": ["<all_urls>"],
++  "web_accessible_resources": [
++    { "resources": ["warning.html"], "matches": ["<all_urls>"] },
++    {
++      "resources": ["icons/48.png"],
++      "matches": ["https://chromewebstore.google.com/*"]
++    }
++  ],
++  "content_security_policy": {
++    "extension_pages":
++        "script-src 'self'; object-src 'self'; frame-ancestors 'none'"
++  },
 +  "content_scripts": [
 +    {
 +      "matches": ["https://chromewebstore.google.com/*"],

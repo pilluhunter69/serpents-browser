@@ -1,0 +1,40 @@
+# Compiles only the source files this project changes, to find mistakes within
+# minutes instead of hours. Uses the prepared source of an earlier Linux build.
+name: own-files
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Run ID of a preview-linux build
+        required: true
+      result:
+        description: Which of its results to use
+        type: choice
+        options: [prepared, state]
+        default: prepared
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: own-files
+  cancel-in-progress: true
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  own-files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: serpents }
+      - name: Set up the build folder
+        run: bash serpents/build/linux/setup.sh
+      - name: Get the prepared source
+        run: bash serpents/build/linux/fetch.sh ${{ inputs.run }} ${{ inputs.result }} /tmp/down
+      - name: Unpack
+        run: bash serpents/build/linux/unpack.sh
+      - name: Apply the current changes
+        run: bash serpents/build/linux/docker.sh update
+      - name: Compile our own files
+        run: bash serpents/build/linux/docker.sh own
