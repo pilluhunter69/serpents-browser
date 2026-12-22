@@ -10,7 +10,7 @@ export interface Name {
   name: string
   /** How the name is written in addresses. */
   words: string[]
-  /** Its real addresses, the main one first. */
+  /** Its real addresses, the main one first. Not those where it hosts pages of others, such as github.io. */
   domains: string[]
   /** Set when it uses its name with the endings of many countries. */
   countries?: boolean

@@ -140,6 +140,9 @@ test('pages of unknown sites', async (t) => {
       await until(() => tab.url() === 'https://example.org/', 'the page before')
     })
   }
+  await t.test('pages on free hosting are not well known', async () => {
+    await warned(await follow('https://somebody.github.io/fake-login'), 'login', 'Roblox')
+  })
   await t.test('a login form that appears later gets a warning', async () => {
     const tab = await app.open('https://unknown-site.xyz/late-login')
     assert.equal(tab.url(), 'https://unknown-site.xyz/late-login')

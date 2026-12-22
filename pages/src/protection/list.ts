@@ -3,8 +3,8 @@
  * (https://github.com/hagezi/dns-blocklists). The browser downloads it once a
  * day and compares addresses on this computer, so nobody learns what is visited.
  */
-import { isOneOf } from './addresses'
 import { loadConfig } from './config'
+import { withParents } from './known'
 
 const SOURCES = ['https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.mini.txt', 'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.mini.txt']
 /** A list shorter than this is broken. The real one has more than 100,000 sites. */
@@ -39,16 +39,15 @@ export async function readList(): Promise<string[]> {
 }
 
 async function download(): Promise<string[]> {
-  const { names } = await loadConfig()
-  const real = names.flatMap(({ domains }) => domains)
+  // Should a well-known name ever get on the list by mistake, it keeps working.
+  const real = new Set((await loadConfig()).names.flatMap(({ domains }) => domains).flatMap((domain) => [...withParents(domain), `www.${domain}`]))
   for (const source of SOURCES) {
     try {
       const response = await fetch(source, { cache: 'no-cache' })
       if (!response.ok) continue
       // One site per line: ||example.com^
       const sites = [...(await response.text()).matchAll(/^\|\|([^\s/^*]+)\^$/gm)].map((match) => match[1]!)
-      // Should a well-known name ever get on the list by mistake, it keeps working.
-      if (sites.length >= FEWEST) return sites.filter((site) => !isOneOf(site, real) && !real.some((domain) => domain.endsWith(`.${site}`)))
+      if (sites.length >= FEWEST) return sites.filter((site) => !real.has(site))
     } catch {
       // Try the next source.
     }
