@@ -60,6 +60,93 @@ index 9c5ca7a283cba779fc1aa1b3346f6eceeaccd340..5abfbe9a3c735ab7419e8d224cb549c4
  }
  
  /** Layout ------------------------------------------------------------------ */
+diff --git a/chrome/browser/resources/pdf/elements/shared_vars.css b/chrome/browser/resources/pdf/elements/shared_vars.css
+index 0ecae8d93ee3ea06e72fd6bb00cbdf093dcff62a..4406f84dcbc7eafd05bb144a2d33a914795ac018 100644
+--- a/chrome/browser/resources/pdf/elements/shared_vars.css
++++ b/chrome/browser/resources/pdf/elements/shared_vars.css
+@@ -10,15 +10,15 @@
+ html {
+   --iron-icon-height: 20px;
+   --iron-icon-width: 20px;
+-  --viewer-border-color: rgb(94, 94, 94);
++  --viewer-border-color: rgb(42, 42, 42);
+   --viewer-icon-focus-outline-color: var(--google-grey-500);
+ <if expr="enable_pdf_ink2">
+   --viewer-icon-ink-background-color: rgb(143, 143, 143);
+   --viewer-icon-ink-fill-color: rgb(199, 199, 199);
+-  --viewer-icon-ink-selected-fill-color: rgb(168, 199, 250);
+-  --viewer-icon-ink-selected-background-color: rgba(76, 141, 246, 0.32);
++  --viewer-icon-ink-selected-fill-color: rgb(230, 230, 230);
++  --viewer-icon-ink-selected-background-color: rgba(168, 168, 168, 0.32);
+   /* Always use light mode version of cr-fallback-color-primary. */
+-  --viewer-text-annotation-active-color: rgb(11, 87, 208);
++  --viewer-text-annotation-active-color: rgb(58, 58, 58);
+ 
+   /* Text annotation sizing and padding variables, shared between ink-text-box
+    * and ink-text-annotations.
+@@ -52,7 +52,7 @@ html {
+   --viewer-text-annotation-padding-y-rotated:
+       calc(2 * var(--viewer-text-annotation-offset-y-rotated));
+ </if>
+-  --viewer-pdf-toolbar-background-color: rgb(60, 60, 60);
+-  --viewer-side-background-color: rgb(40, 41, 42);
++  --viewer-pdf-toolbar-background-color: rgb(27, 27, 27);
++  --viewer-side-background-color: rgb(21, 21, 21);
+   --viewer-text-input-selection-color: rgba(255, 255, 255, 0.3);
+ }
+diff --git a/chrome/browser/resources/pdf/pdf_viewer_print.ts b/chrome/browser/resources/pdf/pdf_viewer_print.ts
+index 9fa96880c39cc33e9ce4be4ad10c48e5381c5873..f3ced4c4153e623aa50400652a37b258421804bf 100644
+--- a/chrome/browser/resources/pdf/pdf_viewer_print.ts
++++ b/chrome/browser/resources/pdf/pdf_viewer_print.ts
+@@ -362,9 +362,9 @@ const PRINT_PREVIEW_BACKGROUND_COLOR: number = 0xffdadce0;
+ 
+ /**
+  * The background color used for print preview when dark mode is enabled
+- * (--google-grey-700).
++ * (--google-grey-800).
+  */
+-const PRINT_PREVIEW_DARK_BACKGROUND_COLOR: number = 0xff5f6368;
++const PRINT_PREVIEW_DARK_BACKGROUND_COLOR: number = 0xff2a2a2a;
+ 
+ declare global {
+   interface HTMLElementTagNameMap {
+diff --git a/chrome/browser/resources/print_preview/print_preview.html b/chrome/browser/resources/print_preview/print_preview.html
+index a2418f6c717cc88a3957c01217d8b8699769c3ab..6361363153fd624b27768fc4245b52ebb9d79192 100644
+--- a/chrome/browser/resources/print_preview/print_preview.html
++++ b/chrome/browser/resources/print_preview/print_preview.html
+@@ -14,7 +14,7 @@
+ 
+     @media (prefers-color-scheme: dark) {
+       html {
+-        background: rgb(40, 41, 44);
++        background: rgb(21, 21, 21);
+       }
+     }
+ 
+@@ -45,8 +45,8 @@
+ 
+     @media (prefers-color-scheme: dark) {
+       .loading body::before {
+-        background: rgb(95, 99, 104);  /* --google-grey-700 */
+-        border-color: rgba(40, 41, 44, .9);
++        background: rgb(42, 42, 42);  /* --google-grey-800 */
++        border-color: rgba(21, 21, 21, .9);
+       }
+     }
+   </style>
+diff --git a/chrome/browser/resources/print_preview/ui/print_preview_vars.css b/chrome/browser/resources/print_preview/ui/print_preview_vars.css
+index 7e82b84560c1d0d320273f6bf8311a4b1a0416bf..8598cb8959e7c111ace35b7b2e4a84487c336635 100644
+--- a/chrome/browser/resources/print_preview/ui/print_preview_vars.css
++++ b/chrome/browser/resources/print_preview/ui/print_preview_vars.css
+@@ -32,7 +32,7 @@ html {
+ 
+ @media (prefers-color-scheme: dark) {
+   html {
+-    --preview-area-background-color: var(--google-grey-700);
++    --preview-area-background-color: var(--google-grey-800);
+     --print-preview-settings-border: var(--cr-separator-line);
+     --iron-icon-fill-color: var(--google-grey-500);
+   }
 diff --git a/chrome/browser/themes/theme_service.cc b/chrome/browser/themes/theme_service.cc
 index 8f563d16be76f7339b7f5694379b6b676e93e331..8543e24a187c4cf7a965e02dc17f2c8cce92e6f3 100644
 --- a/chrome/browser/themes/theme_service.cc
@@ -928,6 +1015,29 @@ index 4535fc502ddc9b5498d50f710bdc4a09ed1cb199..9c8c7f1cdcbc76e8ca13c2b3e7bef3a7
    ]
  
    configs += [ "//build/config/compiler:prevent_unsafe_narrowing" ]
+diff --git a/ui/color/core_default_color_mixer.cc b/ui/color/core_default_color_mixer.cc
+index 54cb33c7e3f91315056641f7bf8eca96f0730819..cd1ead52215ff539e769643f5dc5b2998d7eba43 100644
+--- a/ui/color/core_default_color_mixer.cc
++++ b/ui/color/core_default_color_mixer.cc
+@@ -15,6 +15,7 @@
+ #include "ui/color/color_provider_manager.h"
+ #include "ui/color/color_provider_utils.h"
+ #include "ui/color/color_recipe.h"
++#include "ui/color/serpents_look.h"
+ #include "ui/gfx/color_palette.h"
+ 
+ namespace ui {
+@@ -25,7 +26,9 @@ void AddCoreDefaultColorMixer(ColorProvider* provider,
+   DVLOG(2) << "Adding CoreDefaultColorMixer to ColorProvider for "
+            << (dark_mode ? "Dark" : "Light") << " window.";
+   ColorMixer& mixer = provider->AddMixer();
+-  mixer[kColorAccent] = {dark_mode ? gfx::kGoogleBlue300 : gfx::kGoogleBlue600};
++  // Serpents Browser: the chosen accent color instead of blue.
++  mixer[kColorAccent] = {dark_mode ? GetSerpentsLook().accent
++                                   : SkColorSetRGB(0x5A, 0x5A, 0x5A)};
+   // 4.5 and 7.0 approximate the default light and dark theme contrasts of
+   // accent-against-primary-background.
+   mixer[kColorAccentWithGuaranteedContrastAtopPrimaryBackground] =
 diff --git a/ui/color/ref_color_mixer.cc b/ui/color/ref_color_mixer.cc
 index c94d55ee6369be6241b76f67537981936887d7b0..8fcd6886901bb02a36655bb2b8ef1c35c05a90e2 100644
 --- a/ui/color/ref_color_mixer.cc
@@ -1176,10 +1286,10 @@ index 0000000000000000000000000000000000000000..256c496508b6d296295938f38c6af5ba
 +
 +#endif  // UI_COLOR_SERPENTS_LOOK_H_
 diff --git a/ui/color/sys_color_mixer.cc b/ui/color/sys_color_mixer.cc
-index 688497bc975c07d8a6741e5cd747fdaf2a4ae02b..43cc486bfb3519e9834180b3e382b4d7c7a46d4e 100644
+index 688497bc975c07d8a6741e5cd747fdaf2a4ae02b..768814dbba7b9e700ccf8c671dac3e8beff1d540 100644
 --- a/ui/color/sys_color_mixer.cc
 +++ b/ui/color/sys_color_mixer.cc
-@@ -71,6 +71,27 @@ void AddThemedSysColorOverrides(ColorMixer& mixer,
+@@ -71,6 +71,28 @@ void AddThemedSysColorOverrides(ColorMixer& mixer,
                                                  : kColorSysSurface4};
  }
  
@@ -1196,7 +1306,8 @@ index 688497bc975c07d8a6741e5cd747fdaf2a4ae02b..43cc486bfb3519e9834180b3e382b4d7
 +  mixer[kColorSysStateHeaderHoverInactive] = {kColorRefNeutral15};
 +  mixer[kColorSysOmniboxContainer] = {kColorRefNeutral15};
 +
-+  // Menus, bubbles and side panels.
++  // Menus, bubbles, dialogs and side panels.
++  mixer[kColorSysSurface] = {kColorRefNeutral20};
 +  mixer[kColorSysBase] = {kColorRefNeutral20};
 +  mixer[kColorSysBaseContainer] = {kColorRefNeutral15};
 +  mixer[kColorSysBaseContainerElevated] = {kColorRefNeutral20};
@@ -1207,7 +1318,16 @@ index 688497bc975c07d8a6741e5cd747fdaf2a4ae02b..43cc486bfb3519e9834180b3e382b4d7
  // Overrides for the grayscale baseline case.
  // TODO(tluk): This can probably be migrated to the kMonochrome SchemeVariant
  // when available.
-@@ -420,6 +441,8 @@ void AddSysColorMixer(ColorProvider* provider, const ColorProviderKey& key) {
+@@ -416,10 +438,17 @@ void AddSysColorMixer(ColorProvider* provider, const ColorProviderKey& key) {
+   // overrides over the baseline palette.
+   if (key.user_color_source == ColorProviderKey::UserColorSource::kGrayscale) {
+     AddGrayscaleSysColorOverrides(mixer, key);
++    if (dark_mode) {
++      // Serpents Browser: menus stand out from the window, here in private
++      // windows.
++      mixer[kColorSysSurface] = {kColorRefNeutral20};
++    }
+   } else if (key.user_color_source ==
                   ColorProviderKey::UserColorSource::kAccent &&
               key.user_color.has_value()) {
      AddThemedSysColorOverrides(mixer, key);

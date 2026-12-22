@@ -118,10 +118,10 @@ index a6d969df56d13d94eaa968934f909d6fd23b5f2f..0662f0f65d48af5f4c71cdcec3922e3f
                                  0x7682,
                                  0x4d83,
 diff --git a/tools/grit/grit/node/message.py b/tools/grit/grit/node/message.py
-index 74413e10aaeef9a863af3b0a6087f62ae4abcada..4013c5275d0192a98e74e1f1cbe60167c3c99ee5 100644
+index 74413e10aaeef9a863af3b0a6087f62ae4abcada..f2be8d3ee97e4f1ba8b8fe8d34bcaca3facfe4bc 100644
 --- a/tools/grit/grit/node/message.py
 +++ b/tools/grit/grit/node/message.py
-@@ -18,6 +18,13 @@ from grit import util
+@@ -18,6 +18,23 @@ from grit import util
  _ELLIPSIS_PATTERN = re.compile(r'(?<!\.)\.\.\.(?=$|\s)')
  _ELLIPSIS_SYMBOL = '\u2026'  # Ellipsis
  
@@ -132,15 +132,33 @@ index 74413e10aaeef9a863af3b0a6087f62ae4abcada..4013c5275d0192a98e74e1f1cbe60167
 +_PRODUCT_NAME = re.compile(r'(?<!>)Chromium(?! ?OS\b| Authors| open[- ]source)'
 +                           r'|(?<=>)Chromium(?!</)(?! ?OS\b| Authors)')
 +
++# Some texts say "Chrome" and mean this browser. The English text decides, so
++# that the names of other things stay as they are in every language.
++_CHROME = re.compile(r'\bChrome\b')
++_CHROME_NAMES = re.compile(
++  r'Google Chrome|Chrome (?:Web Store|Enterprise|[Aa]pps?\b|Root|Remote'
++  r'|Extension|Policies|&?Labs|OS\b|for )'
++)
++# Finnish adds its endings without a hyphen: Chromessa, Browserissa.
++_CHROME_FINNISH = re.compile(r'\bChrome(e?n|a|ssa|sta|lla|lle|lta|ksi)\b')
++
  # Finds whitespace at the start and end of a string which can be multiline.
  _WHITESPACE = re.compile(
    r'(?P<start>\s*)(?P<body>.+?)(?P<end>\s*)\Z', re.DOTALL | re.MULTILINE
-@@ -291,6 +298,8 @@ class MessageNode(base.ContentNode):
+@@ -291,6 +308,16 @@ class MessageNode(base.ContentNode):
        msg = _ELLIPSIS_PATTERN.sub(_ELLIPSIS_SYMBOL, msg)
      # Always remove all byte order marks (\uFEFF) https://crbug.com/1033305
      msg = msg.replace('\ufeff', '')
 +    if 'Chromium' in msg:
 +      msg = _PRODUCT_NAME.sub('Serpents Browser', msg)
++    if 'Chrome' in msg:
++      english = self.clique.GetMessage().GetRealContent()
++      if _CHROME.search(english) and not _CHROME_NAMES.search(english):
++        if lang == 'fi':
++          msg = _CHROME_FINNISH.sub(
++            lambda m: 'Serpents Browseri' + m.group(1).replace('en', 'in'), msg
++          )
++        msg = _CHROME.sub('Serpents Browser', msg)
      return msg.replace('[GRITLANGCODE]', lang)
  
    def NameOrOffset(self):
