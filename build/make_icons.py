@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Creates every icon Chromium needs from the Serpents artwork and puts them in
-overlay/. Run it after replacing the artwork.
+overlay/, and the pictures of the installer. Run it after replacing the artwork.
 
   assets/logos/icon.png          the app icon (square, 1024 px)
   assets/logos/head.svg          the cobra head as one shape
@@ -83,6 +83,16 @@ def wordmark(height, color):
     return canvas
 
 
+def installer_picture():
+    """Upper part of the installer window, twice as large as it is shown."""
+    canvas = Image.new('RGBA', (1040, 420))
+    head = svg('head.svg', 170, '#FFFFFF')
+    word = svg('wordmark-plain.svg', 120, '#FFFFFF')
+    canvas.alpha_composite(head, ((canvas.width - head.width) // 2, 76))
+    canvas.alpha_composite(word, ((canvas.width - word.width) // 2, 276))
+    return canvas
+
+
 def vector_icon(canvas, path):
     """Chromium's own drawing format, used for small icons in the toolbar."""
     text = (LOGOS / 'head.svg').read_text()
@@ -145,7 +155,10 @@ def main():
     vector_icon(24, icons / 'product.icon')
     vector_icon(16, icons / 'product_refresh.icon')
     vector_icon(16, ROOT / 'overlay' / 'chrome' / 'app' / 'vector_icons' / 'chrome_product.icon')
-    print('icons written to', ROOT / 'overlay')
+
+    ico([square(s) for s in SIZES], ROOT / 'installer' / 'installer.ico')
+    save(installer_picture(), ROOT / 'installer' / 'installer.png')
+    print('icons written to', ROOT / 'overlay', 'and', ROOT / 'installer')
 
 
 if __name__ == '__main__':

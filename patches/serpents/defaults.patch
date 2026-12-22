@@ -1,3 +1,16 @@
+diff --git a/chrome/browser/download/download_prefs.cc b/chrome/browser/download/download_prefs.cc
+index b3f5d273de185e690332ea8a4de32bf41bbb00eb..05a009d7a5f563759ba4fb28c1af8a72e4132bc0 100644
+--- a/chrome/browser/download/download_prefs.cc
++++ b/chrome/browser/download/download_prefs.cc
+@@ -354,7 +354,7 @@ void DownloadPrefs::RegisterProfilePrefs(
+     user_prefs::PrefRegistrySyncable* registry) {
+   registry->RegisterBooleanPref(
+       prefs::kPromptForDownload,
+-      true,
++      false,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   registry->RegisterStringPref(prefs::kDownloadExtensionsToOpen, std::string());
+   registry->RegisterListPref(prefs::kDownloadExtensionsToOpenByPolicy, {});
 diff --git a/chrome/browser/extensions/extension_management.cc b/chrome/browser/extensions/extension_management.cc
 index baafdd5df45f2bd5d8bad50e70f0727b28a01348..ef8a6939376761df1d9c611b1f35325ab8b22445 100644
 --- a/chrome/browser/extensions/extension_management.cc
@@ -18,6 +31,75 @@ index baafdd5df45f2bd5d8bad50e70f0727b28a01348..ef8a6939376761df1d9c611b1f35325a
    // No allowed install sites specified, disallow by default.
    if (!global_settings_->install_sources.has_value())
      return false;
+diff --git a/components/autofill/core/common/autofill_prefs.cc b/components/autofill/core/common/autofill_prefs.cc
+index 3d8f4cd8a4cdcc9a68d81080221264dc05019f2e..7220f12bf6559137deef5b986c9ce6c4286ad3f1 100644
+--- a/components/autofill/core/common/autofill_prefs.cc
++++ b/components/autofill/core/common/autofill_prefs.cc
+@@ -42,7 +42,7 @@ constexpr char kAutofillAiSyncedOptInStatusDeprecated[] =
+ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+   // Synced prefs. Used for cross-device choices, e.g., credit card Autofill.
+   registry->RegisterBooleanPref(
+-      kAutofillProfileEnabled, false,
++      kAutofillProfileEnabled, true,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   registry->RegisterIntegerPref(
+       kAutofillLastVersionDeduped, 0,
+@@ -73,7 +73,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+       kAutofillHasSeenIban, false,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   registry->RegisterBooleanPref(
+-      kAutofillCreditCardEnabled, false,
++      kAutofillCreditCardEnabled, true,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   registry->RegisterBooleanPref(
+       kAutofillPaymentCvcStorage, true,
+diff --git a/components/bookmarks/browser/bookmark_utils.cc b/components/bookmarks/browser/bookmark_utils.cc
+index 40789c7f842b27ebf55e12cc1f9ae62fd9d13c82..c7719aecb7077d0fda3f4db37ad681cdd73c5d9a 100644
+--- a/components/bookmarks/browser/bookmark_utils.cc
++++ b/components/bookmarks/browser/bookmark_utils.cc
+@@ -449,7 +449,7 @@ bool DoesBookmarkContainWords(const std::u16string& title,
+ 
+ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+   registry->RegisterBooleanPref(
+-      prefs::kShowBookmarkBar, true,
++      prefs::kShowBookmarkBar, false,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   // `BookmarkBarVisibilityState::kOnlyShowOnNtp` is equivalent to
+   // `kShowBookmarkBar` set to false.
+diff --git a/components/download/internal/common/base_file.cc b/components/download/internal/common/base_file.cc
+index c4f69e214830958ebdd662b0c59a4e5ebc0a18b5..2235c7f459b8a1c93c03c41e1dbfd9de797f5384 100644
+--- a/components/download/internal/common/base_file.cc
++++ b/components/download/internal/common/base_file.cc
+@@ -611,6 +611,12 @@ void BaseFile::AnnotateWithSourceInformation(
+     const std::optional<url::Origin>& request_initiator,
+     mojo::PendingRemote<quarantine::mojom::Quarantine> remote_quarantine,
+     OnAnnotationDoneCallback on_annotation_done_callback) {
++#if BUILDFLAG(IS_WIN)
++  // Serpents Browser: tell Windows that the file comes from the internet, so it
++  // checks programs before running them. The address is not stored.
++  base::WriteFile(base::FilePath(full_path_.value() + L":Zone.Identifier"),
++                  "[ZoneTransfer]\r\nZoneId=3\r\n");
++#endif
+   std::move(on_annotation_done_callback)
+       .Run(DOWNLOAD_INTERRUPT_REASON_NONE);
+ }
+diff --git a/components/password_manager/core/browser/password_manager.cc b/components/password_manager/core/browser/password_manager.cc
+index 09a6bafdc8c53247514e00a0f33afa6b6168f370..6abe470c8b5035466ab0148bd245552a906cd025 100644
+--- a/components/password_manager/core/browser/password_manager.cc
++++ b/components/password_manager/core/browser/password_manager.cc
+@@ -547,10 +547,10 @@ PasswordForm CreateFormForLeakCheck(const PasswordForm& pending_credentials,
+ void PasswordManager::RegisterProfilePrefs(
+     user_prefs::PrefRegistrySyncable* registry) {
+   registry->RegisterBooleanPref(
+-      prefs::kCredentialsEnableService, false,
++      prefs::kCredentialsEnableService, true,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PRIORITY_PREF);
+   registry->RegisterBooleanPref(
+-      prefs::kCredentialsEnableAutosignin, false,
++      prefs::kCredentialsEnableAutosignin, true,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PRIORITY_PREF);
+   registry->RegisterBooleanPref(
+       prefs::kWasAutoSignInFirstRunExperienceShown, false,
 diff --git a/components/performance_manager/user_tuning/prefs.cc b/components/performance_manager/user_tuning/prefs.cc
 index 8effd2c5e03c16a04cec33db9ea49343e6aa65f2..a1d12c38c58d6be733d07be4b3cc36dc605eaef1 100644
 --- a/components/performance_manager/user_tuning/prefs.cc
