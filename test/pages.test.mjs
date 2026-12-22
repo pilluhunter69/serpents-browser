@@ -122,6 +122,12 @@ test('settings page', async (t) => {
     await until(async () => (await app.preference('session.restore_on_startup')) === 1, 'the changed setting')
     await tab.select('select', '5')
   })
+  await t.test('opens as serpents://settings', { skip: process.env.SERPENTS_STOCK }, async () => {
+    const other = await app.browser.newPage()
+    await other.goto('serpents://settings#privacy')
+    assert.equal(await other.evaluate(() => location.pathname + location.hash), '/settings.html#privacy')
+    await other.close()
+  })
   await t.test('recolors the window', { skip: process.env.SERPENTS_STOCK }, async () => {
     await app.change({ appearance: { theme: 'graphite', accent: '#8E9B8A', compact: true } })
     await until(async () => (await app.preference('serpents.shade')) === 8, 'the shade')

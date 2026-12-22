@@ -563,6 +563,28 @@ index eb4c423198c59c28f268c300344dbddab253f854..9cdcb788dc2362ad747122b7ab64c04c
    gfx::ScopedCanvas scoped_canvas(canvas);
    float scale = canvas->UndoDeviceScaleFactor();
    cc::PaintFlags flags;
+diff --git a/chrome/browser/ui/views/tabs/hovercard/hover_card_anchor_target.cc b/chrome/browser/ui/views/tabs/hovercard/hover_card_anchor_target.cc
+index d36e0b20cb5dd14facb5774e374c205dc7bc28ff..21ef83686250a5d4cbf6a6944e58962f993ff17e 100644
+--- a/chrome/browser/ui/views/tabs/hovercard/hover_card_anchor_target.cc
++++ b/chrome/browser/ui/views/tabs/hovercard/hover_card_anchor_target.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "chrome/browser/ui/views/tabs/hovercard/hover_card_anchor_target.h"
+ 
++#include "chrome/browser/extensions/serpents_extension.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.h"
+ #include "chrome/browser/ui/tabs/alert/tab_alert_controller.h"
+@@ -105,6 +106,9 @@ void HoverCardAnchorTarget::SetHoverCardDataFrom(
+     domain = l10n_util::GetStringUTF16(IDS_HOVER_CARD_VIEW_SOURCE_URL_SOURCE);
+   } else if (domain_url.IsAboutBlank()) {
+     domain = url::kAboutBlankURL16;
++  } else if (domain_url.host() == serpents::kExtensionId) {
++    // The name instead of the ID of the built-in extension.
++    domain = u"Serpents Browser";
+   } else {
+     if (tab_data.should_display_url) {
+       is_domain_url = true;
 diff --git a/chrome/browser/ui/views/tabs/serpents_tab_selection_line.cc b/chrome/browser/ui/views/tabs/serpents_tab_selection_line.cc
 new file mode 100644
 index 0000000000000000000000000000000000000000..5db6e4364389963cb90c51760d444346949bd0e9

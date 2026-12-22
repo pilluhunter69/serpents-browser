@@ -1,3 +1,63 @@
+diff --git a/chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.cc b/chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.cc
+index 5ee5b722e666f23bbf470ce832553264b9ebc974..a9780480efb098e79996ff33d7f28119f65ef2fd 100644
+--- a/chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.cc
++++ b/chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.cc
+@@ -10,6 +10,7 @@
+ #include "base/strings/string_util.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
++#include "chrome/browser/extensions/serpents_extension.h"
+ #include "chrome/browser/external_protocol/external_protocol_handler.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/profiles/profile_io_data.h"
+@@ -68,7 +69,8 @@ ChromeAutocompleteSchemeClassifier::GetInputTypeForScheme(
+        base::EqualsCaseInsensitiveASCII(scheme, content::kViewSourceScheme) ||
+        base::EqualsCaseInsensitiveASCII(scheme, url::kTraceScheme) ||
+        base::EqualsCaseInsensitiveASCII(scheme, url::kJavaScriptScheme) ||
+-       base::EqualsCaseInsensitiveASCII(scheme, url::kDataScheme))) {
++       base::EqualsCaseInsensitiveASCII(scheme, url::kDataScheme) ||
++       base::EqualsCaseInsensitiveASCII(scheme, serpents::kScheme))) {
+     return metrics::OmniboxInputType::URL;
+   }
+ 
+diff --git a/chrome/browser/browser_about_handler.cc b/chrome/browser/browser_about_handler.cc
+index 55f00f3c41c01d247c860175ca9ca2824b4e034d..7be73155fb8cdeec34ac2b5eb05ee43d64a01ef8 100644
+--- a/chrome/browser/browser_about_handler.cc
++++ b/chrome/browser/browser_about_handler.cc
+@@ -5,13 +5,16 @@
+ #include "chrome/browser/browser_about_handler.h"
+ 
+ #include <string>
++#include <string_view>
+ 
+ #include "base/check.h"
+ #include "base/functional/bind.h"
+ #include "base/location.h"
+ #include "base/notreached.h"
++#include "base/strings/strcat.h"
+ #include "base/strings/string_util.h"
+ #include "base/task/single_thread_task_runner.h"
++#include "chrome/browser/extensions/serpents_extension.h"
+ #include "chrome/browser/lifetime/application_lifetime.h"
+ #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
+ #include "chrome/browser/profiles/profile.h"
+@@ -52,6 +55,16 @@ bool HandleChromeAboutAndChromeSyncRewrite(
+   DCHECK(url->IsAboutBlank() || url->IsAboutSrcdoc() ||
+          !url->SchemeIs(url::kAboutScheme));
+ 
++  // Serpents Browser: serpents://settings#privacy is the page settings.html of
++  // the built-in extension.
++  if (url->SchemeIs(serpents::kScheme)) {
++    const std::string_view page = url->host().empty() ? "settings" : url->host();
++    *url = GURL(base::StrCat({"chrome-extension://", serpents::kExtensionId,
++                              "/", page, ".html", url->has_ref() ? "#" : "",
++                              url->ref()}));
++    return true;
++  }
++
+   // Only handle chrome: URLs.
+   if (!url->SchemeIs(content::kChromeUIScheme)) {
+     return false;
 diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_browser_main.cc
 index 34607f29dfacdc941786c9186a408b8e9157b491..5ad6054e9f21e887fe9761eeed207cbf32d90507 100644
 --- a/chrome/browser/chrome_browser_main.cc
@@ -199,10 +259,10 @@ index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..1b139d785deeef5dae849ca0bc7420a7
      AddChromeApp();
 diff --git a/chrome/browser/extensions/serpents_extension.h b/chrome/browser/extensions/serpents_extension.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..958a0cb0cb610cc91c578a7b2e77a375e5d42545
+index 0000000000000000000000000000000000000000..7dd8f52c7fa3d75dc77a6e0d97f76044b7b863d7
 --- /dev/null
 +++ b/chrome/browser/extensions/serpents_extension.h
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,90 @@
 +// Serpents Browser
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -218,6 +278,10 @@ index 0000000000000000000000000000000000000000..958a0cb0cb610cc91c578a7b2e77a375
 +namespace serpents {
 +
 +inline constexpr char kExtensionId[] = "aecdahpdjihpmmciceembhccbjbmbihe";
++
++// The address bar shows settings.html of this extension as serpents://settings,
++// and that can also be typed.
++inline constexpr char kScheme[] = "serpents";
 +
 +// Folder with the extension files, relative to the resources folder.
 +inline constexpr base::FilePath::CharType kExtensionFolder[] =
@@ -313,6 +377,84 @@ index 1229c2ded4927783a09439239755a62afb89888a..5147486cdf5bb7273f1dca37cab03df9
      if (!suppressed_warnings_.contains(*i)) {
        non_suppressed_warnings_exist = true;
        break;
+diff --git a/chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.cc b/chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.cc
+index dd898073cf5737ef7620ecd587250e971d8da92a..596b65427e666f79c4f7c51333a7ebad29ce1a5f 100644
+--- a/chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.cc
++++ b/chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.cc
+@@ -4,13 +4,19 @@
+ 
+ #include "chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.h"
+ 
++#include <string_view>
++
+ #include "base/check.h"
+ #include "base/feature_list.h"
++#include "base/strings/strcat.h"
++#include "base/strings/string_util.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
+ #include "chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.h"
+ #include "chrome/browser/contextual_tasks/contextual_tasks_ui_interface.h"
+ #include "chrome/browser/contextual_tasks/contextual_tasks_utils.h"
++#include "chrome/browser/extensions/serpents_extension.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/search/search.h"
+ #include "chrome/browser/search_engines/template_url_service_factory.h"
+@@ -50,6 +56,16 @@
+ #include "chrome/browser/offline_pages/offline_page_utils.h"
+ #endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
+ 
++namespace {
++
++// Serpents Browser: whether this is one of the built-in pages.
++bool IsSerpentsPage(const GURL& url) {
++  return url.SchemeIs(extensions::kExtensionScheme) &&
++         url.host() == serpents::kExtensionId;
++}
++
++}  // namespace
++
+ ChromeLocationBarModelDelegate::ChromeLocationBarModelDelegate() = default;
+ 
+ ChromeLocationBarModelDelegate::~ChromeLocationBarModelDelegate() = default;
+@@ -64,6 +80,16 @@ std::u16string
+ ChromeLocationBarModelDelegate::FormattedStringWithEquivalentMeaning(
+     const GURL& url,
+     const std::u16string& formatted_url) const {
++  // Serpents Browser: serpents://settings instead of the ID of an extension.
++  constexpr std::string_view kEnding = ".html";
++  if (IsSerpentsPage(url) && base::EndsWith(url.path(), kEnding)) {
++    const std::string_view page =
++        url.path().substr(1, url.path().size() - 1 - kEnding.size());
++    const bool has_section = page == "settings" && url.has_ref();
++    return base::UTF8ToUTF16(base::StrCat({serpents::kScheme, "://", page,
++                                           has_section ? "#" : "",
++                                           has_section ? url.ref() : ""}));
++  }
+   return AutocompleteInput::FormattedStringWithEquivalentMeaning(
+       url, formatted_url, ChromeAutocompleteSchemeClassifier(GetProfile()),
+       nullptr);
+@@ -77,6 +103,10 @@ bool ChromeLocationBarModelDelegate::GetURL(GURL* url) const {
+   }
+ 
+   *url = entry->GetVirtualURL();
++  // Serpents Browser: pages opened as serpents://settings.
++  if (url->SchemeIs(serpents::kScheme)) {
++    *url = entry->GetURL();
++  }
+   return true;
+ }
+ 
+@@ -192,7 +222,7 @@ const gfx::VectorIcon* ChromeLocationBarModelDelegate::GetVectorIconOverride()
+     return &vector_icons::kGoogleColorIcon;
+   }
+ 
+-  if (url.SchemeIs(content::kChromeUIScheme)) {
++  if (url.SchemeIs(content::kChromeUIScheme) || IsSerpentsPage(url)) {
+     return &(features::IsRoundedIconsEnabled()
+                  ? omnibox::kChromeProductIcon
+                  : omnibox::kProductChromeRefreshOldIcon);
 diff --git a/chrome/browser/ui/views/new_tab_footer/footer_controller.cc b/chrome/browser/ui/views/new_tab_footer/footer_controller.cc
 index 7b33ea502d408a80c1bd520a83ec27eb9e299a2e..0f2e8d9bfb25c777bc6fd405f3aa635e05fb39c0 100644
 --- a/chrome/browser/ui/views/new_tab_footer/footer_controller.cc
