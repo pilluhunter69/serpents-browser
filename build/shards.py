@@ -4,6 +4,7 @@
   shards.py codegen OUT          write codegen.ninja (everything that is not a compile step)
   shards.py split OUT COUNT I    write shard.ninja with part I (0-based) of all object files
   shards.py merge OUT DIR...     merge the ninja records of unpacked parts into OUT
+  shards.py own OUT              print the targets of the source files this project changes
 
 Ninja decides what is up to date from two files in the output folder:
 .ninja_log (commands that ran) and .ninja_deps (headers each object used).
@@ -48,6 +49,15 @@ def split(out, ninja, count, index):
             if int(hashlib.sha1(p.encode()).hexdigest(), 16) % count == index]
     print(f'{len(objects)} object files in total')
     write_phony(out, 'shard', mine)
+
+
+def own(out, ninja):
+    listing = out.parent.parent / '.serpents_originals' / 'files.txt'
+    changed = [line.split(' ', 1)[1] for line in listing.read_text(encoding='utf-8').splitlines()]
+    known = set(ninja_inputs(out, ninja))
+    # "file.cc^" is ninja's way to say "whatever is made from file.cc".
+    print('\n'.join(f'../../{name}^' for name in changed
+                    if name.endswith('.cc') and f'../../{name}' in known))
 
 
 def read_deps(path):
@@ -134,6 +144,8 @@ def main():
         split(out, ninja, int(rest[0]), int(rest[1]))
     elif command == 'merge':
         merge(out, [Path(p) for p in rest])
+    elif command == 'own':
+        own(out, ninja)
     else:
         sys.exit(__doc__)
 

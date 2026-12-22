@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs inside the build container. Usage: build.sh prepare|codegen|shard COUNT INDEX|merge PARTS_DIR|link|update
+# Runs inside the build container. Usage: build.sh prepare|codegen|own|shard COUNT INDEX|merge PARTS_DIR|link|update
 # Uses the functions of the ungoogled-chromium-portablelinux project, checked out at /repo.
 set -euxo pipefail
 SERPENTS=/repo/serpents
@@ -38,6 +38,14 @@ codegen)
     build_env
     shards codegen
     timeout -k 5m -s INT "${2:-15000}"s ninja -k 0 -C out/Default -f codegen.ninja serpents_codegen
+    ;;
+own)
+    # Compiles only the files this project changes, so mistakes show up early.
+    build_env
+    ninja -C out/Default build.ninja
+    targets="$(shards own)"
+    ninja -k 0 -C out/Default $targets > /repo/build/own.log 2>&1 || echo "some of our own files do not compile"
+    tail -n 3 /repo/build/own.log
     ;;
 shard)
     build_env

@@ -1,0 +1,353 @@
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+index 70eb3d5ac8ebd51ad55ac97076afc61a8798c748..32fe224828565c44faa4c4d327d171c34269678c 100644
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -750,7 +750,11 @@ source_set("browser_view_header") {
+ }
+ 
+ source_set("browser_view") {
+-  sources = [ "browser_view.cc" ]
++  sources = [
++    "browser_view.cc",
++    "serpents_sidebar.cc",
++    "serpents_sidebar.h",
++  ]
+   public_deps = [ ":browser_view_header" ]
+   deps = [
+     ":app_menu_button",
+@@ -880,6 +884,7 @@ source_set("browser_view") {
+     "//chrome/browser/ui/views/bookmarks",
+     "//chrome/browser/ui/views/download",
+     "//chrome/browser/ui/views/exclusive_access",
++    "//chrome/browser/ui/views/extensions:extension_view_views",
+     "//chrome/browser/ui/views/extensions:extensions_toolbar_desktop",
+     "//chrome/browser/ui/views/extensions:extensions_views_utils",
+     "//chrome/browser/ui/views/eye_dropper",
+diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
+index abfefb902fbcb14e95e5b7ac29333daf1d7706cb..18352f85ae3917ff730893ed4e6cde37cd051aa3 100644
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -180,6 +180,7 @@
+ #include "chrome/browser/ui/views/frame/multi_contents_view_mini_toolbar.h"
+ #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
+ #include "chrome/browser/ui/views/frame/scrim_view.h"
++#include "chrome/browser/ui/views/frame/serpents_sidebar.h"
+ #include "chrome/browser/ui/views/frame/shadow_overlay_view.h"
+ #include "chrome/browser/ui/views/frame/tab_modal_dialog_host.h"
+ #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
+@@ -976,6 +977,11 @@ BrowserView::BrowserView(BrowserWindowInterface* browser)
+   infobar_container_ =
+       AddChildView(std::make_unique<InfoBarContainerView>(this));
+ 
++  if (GetIsNormalType() && !browser_->GetProfile()->IsOffTheRecord()) {
++    serpents_sidebar_ =
++        AddChildView(std::make_unique<SerpentsSidebar>(browser_.get()));
++  }
++
+   // This frames some/all of the top container plus infobars, contents, and
+   // contents-height side panel when the toolbar-height side panel is visible.
+   // It must render after those elements.
+@@ -1173,6 +1179,7 @@ BrowserView::~BrowserView() {
+   vertical_tab_strip_bottom_corner_ = nullptr;
+   organizer_tray_ = nullptr;
+   side_panel_ = nullptr;
++  serpents_sidebar_ = nullptr;
+ 
+ #if BUILDFLAG(IS_MAC)
+   tab_overlay_view_ = nullptr;
+@@ -5222,6 +5229,7 @@ void BrowserView::AddedToWidget() {
+   layout_views.infobar_container = infobar_container_;
+   layout_views.multi_contents_view = multi_contents_view_;
+   layout_views.side_panel = side_panel_;
++  layout_views.serpents_sidebar = serpents_sidebar_;
+   layout_views.top_container_separator = top_container_separator_;
+   // LINT.ThenChange(//chrome/browser/ui/views/frame/layout/browser_view_layout.h:BrowserViewLayoutViews)
+ 
+diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
+index 6a9d1716124d98bc37cb8a4edf566ba5d2d39ce7..64652c257aa5db0660d69171d00424f015392985 100644
+--- a/chrome/browser/ui/views/frame/browser_view.h
++++ b/chrome/browser/ui/views/frame/browser_view.h
+@@ -1250,6 +1250,10 @@ class BrowserView : public BrowserWindow,
+   // should exist if and only if the side_panel_coordinator is created.
+   raw_ptr<SidePanel> side_panel_ = nullptr;
+ 
++  // Serpents Browser: the icon strip along the side. Only normal windows that
++  // are not incognito have one.
++  raw_ptr<views::View> serpents_sidebar_ = nullptr;
++
+   // The handler responsible for showing autofill bubbles.
+   std::unique_ptr<autofill::AutofillBubbleHandler> autofill_bubble_handler_;
+ 
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_layout.h b/chrome/browser/ui/views/frame/layout/browser_view_layout.h
+index c84c47a1190f9acd9602e6cc06badcbf81cf00a2..91ba70eea9639929cc0d0d99286461191c1c4ade 100644
+--- a/chrome/browser/ui/views/frame/layout/browser_view_layout.h
++++ b/chrome/browser/ui/views/frame/layout/browser_view_layout.h
+@@ -78,6 +78,7 @@ struct BrowserViewLayoutViews {
+   raw_ptr<InfoBarContainerView> infobar_container = nullptr;
+   raw_ptr<MultiContentsView> multi_contents_view = nullptr;
+   raw_ptr<SidePanel> side_panel = nullptr;
++  raw_ptr<views::View> serpents_sidebar = nullptr;
+   raw_ptr<SidePanelAnimationContentView> side_panel_animation_content = nullptr;
+ 
+   // The contents separator used for when the top container is overlaid.
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+index 87b2cca2a37cf11275148f49e8cde0125aaeb566..4ae4987604fdcd2d6ffdb0c27a33c703e7fc321f 100644
+--- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
++++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+@@ -815,6 +815,11 @@ gfx::Size BrowserViewTabbedLayoutImpl::GetMinimumSize(
+                             side_panel_size.width() + main_area_size.width(),
+                             kMainBrowserContentsMinimumWidth});
+ 
++  // Serpents Browser: room for the icon strip.
++  if (views().serpents_sidebar) {
++    min_width += views().serpents_sidebar->GetPreferredSize().width();
++  }
++
+   // Maybe adjust for additional padding when the side panel is visible.
+   if (side_panel_size.width() > 0 && !delegate().IsActiveTabSplit()) {
+     const auto padding = GetLayoutConstant(LayoutConstant::kSidePanelInset);
+@@ -1222,6 +1227,26 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+     layout.AddChild(views().infobar_container, infobar_bounds, infobar_visible);
+   }
+ 
++  // Serpents Browser: the icon strip runs along the leading edge, next to the
++  // web page and below the toolbar.
++  if (IsParentedTo(views().serpents_sidebar, views().browser_view)) {
++    const int sidebar_width =
++        views().serpents_sidebar->GetPreferredSize().width();
++    const bool sidebar_visible =
++        sidebar_width > 0 &&
++        layout_data_->window_state != WindowState::kFullscreen;
++    gfx::Rect sidebar_bounds;
++    if (sidebar_visible) {
++      sidebar_bounds = gfx::Rect(
++          params.visual_client_area.x(), params.visual_client_area.y(),
++          sidebar_width, params.visual_client_area.height());
++      params.InsetHorizontal(sidebar_width, /*leading=*/true);
++      unclipped_contents_region.Inset(
++          gfx::Insets::TLBR(0, sidebar_width, 0, 0));
++    }
++    layout.AddChild(views().serpents_sidebar, sidebar_bounds, sidebar_visible);
++  }
++
+   // Top separator is unnecessary when already in the shadow box; this is
+   // especially obvious in split view, where turning the separator off provides
+   // the required top padding.
+diff --git a/chrome/browser/ui/views/frame/serpents_sidebar.cc b/chrome/browser/ui/views/frame/serpents_sidebar.cc
+new file mode 100644
+index 0000000000000000000000000000000000000000..4f630a028a3c5fcb4007d64f98adec05230268e2
+--- /dev/null
++++ b/chrome/browser/ui/views/frame/serpents_sidebar.cc
+@@ -0,0 +1,132 @@
++// Serpents Browser
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/views/frame/serpents_sidebar.h"
++
++#include <algorithm>
++#include <string>
++#include <string_view>
++
++#include "base/functional/bind.h"
++#include "base/location.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/strings/string_util.h"
++#include "base/strings/utf_string_conversions.h"
++#include "base/task/sequenced_task_runner.h"
++#include "base/time/time.h"
++#include "chrome/browser/extensions/extension_view_host.h"
++#include "chrome/browser/extensions/extension_view_host_factory.h"
++#include "chrome/browser/extensions/serpents_extension.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/color/chrome_color_id.h"
++#include "chrome/browser/ui/views/extensions/extension_view_views.h"
++#include "content/public/browser/web_contents.h"
++#include "extensions/common/extension.h"
++#include "third_party/skia/include/core/SkColor.h"
++#include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/views/background.h"
++#include "ui/views/layout/fill_layout.h"
++
++namespace {
++
++constexpr int kDefaultWidth = 48;
++constexpr int kMaxWidth = 320;
++constexpr std::string_view kWidthPrefix = "width:";
++
++}  // namespace
++
++SerpentsSidebar::SerpentsSidebar(BrowserWindowInterface* browser)
++    : browser_(browser), width_(kDefaultWidth) {
++  SetLayoutManager(std::make_unique<views::FillLayout>());
++  SetBackground(views::CreateSolidBackground(kColorToolbar));
++  auto* const registry =
++      extensions::ExtensionRegistry::Get(browser_->GetProfile());
++  registry_observation_.Observe(registry);
++  // In the first window the extension is still starting. OnExtensionReady()
++  // creates the page then.
++  if (registry->ready_extensions().Contains(serpents::kExtensionId)) {
++    CreatePage();
++  }
++}
++
++SerpentsSidebar::~SerpentsSidebar() {
++  DestroyPage();
++}
++
++gfx::Size SerpentsSidebar::CalculatePreferredSize(
++    const views::SizeBounds& available_size) const {
++  return gfx::Size(width_, 0);
++}
++
++void SerpentsSidebar::TitleWasSet(content::NavigationEntry* entry) {
++  const std::string title = base::UTF16ToUTF8(web_contents()->GetTitle());
++  if (!base::StartsWith(title, kWidthPrefix)) {
++    return;
++  }
++  int width = 0;
++  if (!base::StringToInt(std::string_view(title).substr(kWidthPrefix.size()),
++                         &width)) {
++    return;
++  }
++  width = std::clamp(width, 0, kMaxWidth);
++  if (width != width_) {
++    width_ = width;
++    PreferredSizeChanged();
++  }
++}
++
++void SerpentsSidebar::PrimaryMainFrameRenderProcessGone(
++    base::TerminationStatus status) {
++  // Start over in a moment. The page cannot be destroyed while it reports this.
++  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
++      FROM_HERE,
++      base::BindOnce(&SerpentsSidebar::CreatePage, weak_factory_.GetWeakPtr()),
++      base::Seconds(1));
++}
++
++void SerpentsSidebar::OnExtensionReady(content::BrowserContext* browser_context,
++                                       const extensions::Extension* extension) {
++  if (extension->id() == serpents::kExtensionId) {
++    CreatePage();
++  }
++}
++
++void SerpentsSidebar::OnExtensionUnloaded(
++    content::BrowserContext* browser_context,
++    const extensions::Extension* extension,
++    extensions::UnloadedExtensionReason reason) {
++  if (extension->id() == serpents::kExtensionId) {
++    DestroyPage();
++  }
++}
++
++void SerpentsSidebar::CreatePage() {
++  DestroyPage();
++  const extensions::Extension* const extension =
++      extensions::ExtensionRegistry::Get(browser_->GetProfile())
++          ->enabled_extensions()
++          .GetByID(serpents::kExtensionId);
++  if (!extension) {
++    return;
++  }
++  host_ = extensions::ExtensionViewHostFactory::CreateSidePanelHost(
++      *extension, extension->GetResourceURL(serpents::kSidebarPage), browser_,
++      /*tab_interface=*/nullptr);
++  content::WebContents* const contents = host_->host_contents();
++  contents->SetPageBaseBackgroundColor(SkColorSetRGB(0x0B, 0x0B, 0x0B));
++  Observe(contents);
++  AddChildView(std::make_unique<ExtensionViewViews>(browser_->GetProfile(),
++                                                    host_.get()));
++}
++
++void SerpentsSidebar::DestroyPage() {
++  Observe(nullptr);
++  // The view points to the host, so it has to go first.
++  RemoveAllChildViews();
++  host_.reset();
++}
++
++BEGIN_METADATA(SerpentsSidebar)
++END_METADATA
+diff --git a/chrome/browser/ui/views/frame/serpents_sidebar.h b/chrome/browser/ui/views/frame/serpents_sidebar.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..c45a43f114c75b86c80af8c12bdad465d553e4d5
+--- /dev/null
++++ b/chrome/browser/ui/views/frame/serpents_sidebar.h
+@@ -0,0 +1,74 @@
++// Serpents Browser
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_VIEWS_FRAME_SERPENTS_SIDEBAR_H_
++#define CHROME_BROWSER_UI_VIEWS_FRAME_SERPENTS_SIDEBAR_H_
++
++#include <memory>
++
++#include "base/memory/raw_ptr.h"
++#include "base/memory/weak_ptr.h"
++#include "base/process/kill.h"
++#include "base/scoped_observation.h"
++#include "content/public/browser/web_contents_observer.h"
++#include "extensions/browser/extension_registry.h"
++#include "extensions/browser/extension_registry_observer.h"
++#include "ui/base/metadata/metadata_header_macros.h"
++#include "ui/gfx/geometry/size.h"
++#include "ui/views/view.h"
++
++class BrowserWindowInterface;
++
++namespace extensions {
++class ExtensionViewHost;
++}
++
++// The icon strip along the side of the window. Its content is a page of the
++// built-in Serpents extension (resources/serpents/sidebar.html); this class only
++// gives that page a place in the window.
++//
++// The page decides how wide the strip is by setting its title to
++// "width:<pixels>". Zero hides the strip while the page keeps running, so it can
++// show itself again when the setting changes.
++class SerpentsSidebar : public views::View,
++                        public content::WebContentsObserver,
++                        public extensions::ExtensionRegistryObserver {
++  METADATA_HEADER(SerpentsSidebar, views::View)
++
++ public:
++  explicit SerpentsSidebar(BrowserWindowInterface* browser);
++  SerpentsSidebar(const SerpentsSidebar&) = delete;
++  SerpentsSidebar& operator=(const SerpentsSidebar&) = delete;
++  ~SerpentsSidebar() override;
++
++  // views::View:
++  gfx::Size CalculatePreferredSize(
++      const views::SizeBounds& available_size) const override;
++
++  // content::WebContentsObserver:
++  void TitleWasSet(content::NavigationEntry* entry) override;
++  void PrimaryMainFrameRenderProcessGone(
++      base::TerminationStatus status) override;
++
++  // extensions::ExtensionRegistryObserver:
++  void OnExtensionReady(content::BrowserContext* browser_context,
++                        const extensions::Extension* extension) override;
++  void OnExtensionUnloaded(content::BrowserContext* browser_context,
++                           const extensions::Extension* extension,
++                           extensions::UnloadedExtensionReason reason) override;
++
++ private:
++  void CreatePage();
++  void DestroyPage();
++
++  const raw_ptr<BrowserWindowInterface> browser_;
++  int width_;
++  std::unique_ptr<extensions::ExtensionViewHost> host_;
++  base::ScopedObservation<extensions::ExtensionRegistry,
++                          extensions::ExtensionRegistryObserver>
++      registry_observation_{this};
++  base::WeakPtrFactory<SerpentsSidebar> weak_factory_{this};
++};
++
++#endif  // CHROME_BROWSER_UI_VIEWS_FRAME_SERPENTS_SIDEBAR_H_

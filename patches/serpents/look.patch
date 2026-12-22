@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/themes/theme_service.cc b/chrome/browser/themes/theme_service.cc
-index 8f563d16..8543e24a 100644
+index 8f563d16be76f7339b7f5694379b6b676e93e331..8543e24a187c4cf7a965e02dc17f2c8cce92e6f3 100644
 --- a/chrome/browser/themes/theme_service.cc
 +++ b/chrome/browser/themes/theme_service.cc
 @@ -323,7 +323,7 @@ void ThemeService::RegisterProfilePrefs(
@@ -12,7 +12,7 @@ index 8f563d16..8543e24a 100644
    registry->RegisterIntegerPref(
        prefs::kBrowserColorVariant,
 diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/color/chrome_color_mixers.cc
-index 721cb586..dc41183e 100644
+index 721cb586c20bdd4c7ab8a0d6f0d51e9041b486e5..dc41183e04802d48dcb48a25753650db8b88a206 100644
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
 +++ b/chrome/browser/ui/color/chrome_color_mixers.cc
 @@ -9,6 +9,7 @@
@@ -74,7 +74,7 @@ index 721cb586..dc41183e 100644
    if (key.custom_theme) {
      key.custom_theme->AddColorMixers(provider, key);
 diff --git a/chrome/browser/ui/views/tabs/BUILD.gn b/chrome/browser/ui/views/tabs/BUILD.gn
-index 2e6c554a..b47f0f8a 100644
+index 2e6c554a4f3a47d386906e3416f0599f74a4335c..b47f0f8a6099d07a8f284225d4294d0886a897c6 100644
 --- a/chrome/browser/ui/views/tabs/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/BUILD.gn
 @@ -198,6 +198,8 @@ source_set("tab_container") {
@@ -111,7 +111,7 @@ index 2e6c554a..b47f0f8a 100644
      "//ui/views",
    ]
 diff --git a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
-index eb4c4231..9cdcb788 100644
+index eb4c423198c59c28f268c300344dbddab253f854..9cdcb788dc2362ad747122b7ab64c04ce5f2189b 100644
 --- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
 +++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
 @@ -767,11 +767,10 @@ void HorizontalTabStyleViews::PaintTabBackgroundFill(
@@ -143,7 +143,7 @@ index eb4c4231..9cdcb788 100644
    cc::PaintFlags flags;
 diff --git a/chrome/browser/ui/views/tabs/serpents_tab_selection_line.cc b/chrome/browser/ui/views/tabs/serpents_tab_selection_line.cc
 new file mode 100644
-index 00000000..5db6e436
+index 0000000000000000000000000000000000000000..5db6e4364389963cb90c51760d444346949bd0e9
 --- /dev/null
 +++ b/chrome/browser/ui/views/tabs/serpents_tab_selection_line.cc
 @@ -0,0 +1,68 @@
@@ -217,7 +217,7 @@ index 00000000..5db6e436
 +}
 diff --git a/chrome/browser/ui/views/tabs/serpents_tab_selection_line.h b/chrome/browser/ui/views/tabs/serpents_tab_selection_line.h
 new file mode 100644
-index 00000000..ac75ea0e
+index 0000000000000000000000000000000000000000..ac75ea0eb225c5bdae0062d4249ccbfc05009427
 --- /dev/null
 +++ b/chrome/browser/ui/views/tabs/serpents_tab_selection_line.h
 @@ -0,0 +1,62 @@
@@ -284,7 +284,7 @@ index 00000000..ac75ea0e
 +
 +#endif  // CHROME_BROWSER_UI_VIEWS_TABS_SERPENTS_TAB_SELECTION_LINE_H_
 diff --git a/chrome/browser/ui/views/tabs/tab_container.cc b/chrome/browser/ui/views/tabs/tab_container.cc
-index 18323408..c6f9ff2b 100644
+index 18323408ab55b71896a7fe81e9cdf3933cba10c5..c6f9ff2b71186b4942c0bc678cae64e524352cce 100644
 --- a/chrome/browser/ui/views/tabs/tab_container.cc
 +++ b/chrome/browser/ui/views/tabs/tab_container.cc
 @@ -12,9 +12,12 @@
@@ -352,7 +352,7 @@ index 18323408..c6f9ff2b 100644
    // N.B. We override PaintChildren only to define paint order for our children.
    // We do this instead of GetChildrenInZOrder because GetChildrenInZOrder is
 diff --git a/chrome/browser/ui/views/tabs/tab_container.h b/chrome/browser/ui/views/tabs/tab_container.h
-index 680123d0..6f382014 100644
+index 680123d02ab04507f134a1017829e6135e2d3b58..6f38201468af109922772e87b10ca4bcf8470661 100644
 --- a/chrome/browser/ui/views/tabs/tab_container.h
 +++ b/chrome/browser/ui/views/tabs/tab_container.h
 @@ -38,6 +38,8 @@
@@ -383,7 +383,7 @@ index 680123d0..6f382014 100644
    // (instead of GetAvailableWidthForTabStrip()). It is defined when closing
    // tabs with the mouse, and is used to control which tab will end up under the
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index b8c6263c..3c1f87f0 100644
+index b8c6263cfdde0f354d1dd045e12eac5f61c30e20..3c1f87f061825a476406c51cf06926d8ebf8ad25 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 @@ -18,6 +18,7 @@
@@ -427,7 +427,7 @@ index b8c6263c..3c1f87f0 100644
  
  void ToolbarView::OnThemeChanged() {
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index be290786..617031d9 100644
+index be2907861d483b48576a7c7e87f8c9cc59840afc..617031d91bce23280a119c9bb55526a0199d007e 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
 @@ -301,6 +301,9 @@ class ToolbarView : public views::AccessiblePaneView,
@@ -441,7 +441,7 @@ index be290786..617031d9 100644
    void UpdateTypeAndSeverity(
        AppMenuIconController::TypeAndSeverity type_and_severity) override;
 diff --git a/ui/color/ref_color_mixer.cc b/ui/color/ref_color_mixer.cc
-index c94d55ee..c91e832e 100644
+index c94d55ee6369be6241b76f67537981936887d7b0..14cf28c5dafd50ef61d8455225145daba6a9401c 100644
 --- a/ui/color/ref_color_mixer.cc
 +++ b/ui/color/ref_color_mixer.cc
 @@ -180,6 +180,92 @@ void AddBaselinePalette(ColorProvider* provider,
@@ -537,8 +537,16 @@ index c94d55ee..c91e832e 100644
  // Adds the dynamic color palette tokens based on user_color. This is the base
  // palette so it is independent of ColorMode.
  void AddGeneratedPalette(ColorProvider* provider,
+@@ -303,6 +389,7 @@ void AddRefColorMixer(ColorProvider* provider, const ColorProviderKey& key) {
+       key.user_color_source == ColorProviderKey::UserColorSource::kBaseline ||
+       key.user_color_source == ColorProviderKey::UserColorSource::kGrayscale) {
+     AddBaselinePalette(provider, key.color_mode);
++    AddSerpentsPalette(provider, key.color_mode);
+   } else {
+     // The default value for schemes is Tonal Spot.
+     auto variant = key.scheme_variant.value_or(
 diff --git a/ui/color/sys_color_mixer.cc b/ui/color/sys_color_mixer.cc
-index 688497bc..43cc486b 100644
+index 688497bc975c07d8a6741e5cd747fdaf2a4ae02b..43cc486bfb3519e9834180b3e382b4d7c7a46d4e 100644
 --- a/ui/color/sys_color_mixer.cc
 +++ b/ui/color/sys_color_mixer.cc
 @@ -71,6 +71,27 @@ void AddThemedSysColorOverrides(ColorMixer& mixer,

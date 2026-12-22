@@ -1,0 +1,146 @@
+diff --git a/base/i18n/win/embedded_i18n/create_string_rc.py b/base/i18n/win/embedded_i18n/create_string_rc.py
+index 5dec2d2876573f031863cc765776563b1917b869..23fa55a263b3071371838fd2ab2918cc69e983ab 100755
+--- a/base/i18n/win/embedded_i18n/create_string_rc.py
++++ b/base/i18n/win/embedded_i18n/create_string_rc.py
+@@ -65,6 +65,7 @@ import collections
+ import glob
+ import io
+ import os
++import re
+ import sys
+ from xml import sax
+ 
+@@ -494,8 +495,11 @@ Extra input files:
+       outfile.write(HEADER_TEXT)
+       for translation in translated_strings:
+         # Escape special characters for the rc file.
++        # Serpents Browser: same name as in the browser itself.
+         escaped_text = (
+-          translation.translation.replace('"', '""')
++          re.sub('Chromium(?! Authors)', 'Serpents Browser',
++                 translation.translation)
++          .replace('"', '""')
+           .replace('\t', '\\t')
+           .replace('\n', '\\n')
+         )
+diff --git a/chrome/app/theme/chromium/BRANDING b/chrome/app/theme/chromium/BRANDING
+index f8363d5b294fe210ebfdd18374e95b54d6ff5c17..8a819dd92fbf7425556f80bb9566645176aafebf 100644
+--- a/chrome/app/theme/chromium/BRANDING
++++ b/chrome/app/theme/chromium/BRANDING
+@@ -1,9 +1,9 @@
+-COMPANY_FULLNAME=The Chromium Authors
+-COMPANY_SHORTNAME=The Chromium Authors
+-PRODUCT_FULLNAME=Chromium
+-PRODUCT_SHORTNAME=Chromium
+-PRODUCT_INSTALLER_FULLNAME=Chromium Installer
+-PRODUCT_INSTALLER_SHORTNAME=Chromium Installer
++COMPANY_FULLNAME=The Serpents
++COMPANY_SHORTNAME=The Serpents
++PRODUCT_FULLNAME=Serpents Browser
++PRODUCT_SHORTNAME=Serpents Browser
++PRODUCT_INSTALLER_FULLNAME=Serpents Browser Installer
++PRODUCT_INSTALLER_SHORTNAME=Serpents Browser Installer
+ COPYRIGHT=Copyright @LASTCHANGE_YEAR@ The Chromium Authors. All rights reserved.
+ MAC_BUNDLE_ID=org.chromium.Chromium
+ MAC_CREATOR_CODE=Cr24
+diff --git a/chrome/install_static/chromium_install_modes.h b/chrome/install_static/chromium_install_modes.h
+index a6d969df56d13d94eaa968934f909d6fd23b5f2f..0662f0f65d48af5f4c71cdcec3922e3f991898c7 100644
+--- a/chrome/install_static/chromium_install_modes.h
++++ b/chrome/install_static/chromium_install_modes.h
+@@ -21,7 +21,7 @@ inline constexpr wchar_t kCompanyPathName[] = L"";
+ 
+ // The brand-specific product name to be included as a component of the install
+ // and user data directory paths.
+-inline constexpr wchar_t kProductPathName[] = L"Chromium";
++inline constexpr wchar_t kProductPathName[] = L"Serpents Browser";
+ 
+ // The brand-specific safe browsing client name.
+ inline constexpr char kSafeBrowsingName[] = "chromium";
+@@ -54,28 +54,26 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
+         .logo_suffix = L"",  // No logo suffix for the primary install mode.
+         .app_guid =
+             L"",  // Empty app_guid since no integration with Google Update.
+-        .base_app_name = L"Chromium",              // A distinct base_app_name.
+-        .base_app_id = L"Chromium",                // A distinct base_app_id.
+-        .browser_prog_id_prefix = L"ChromiumHTM",  // Browser ProgID prefix.
++        .base_app_name = L"Serpents Browser",      // A distinct base_app_name.
++        .base_app_id = L"SerpentsBrowser",         // A distinct base_app_id.
++        .browser_prog_id_prefix = L"SerpentsHTM",  // Browser ProgID prefix.
+         .browser_prog_id_description =
+-            L"Chromium HTML Document",  // Browser ProgID description.
+-        .direct_launch_url_scheme = "chromium",
+-        .pdf_prog_id_prefix = L"ChromiumPDF",  // PDF ProgID prefix.
++            L"Serpents HTML Document",  // Browser ProgID description.
++        .direct_launch_url_scheme = "serpents",
++        .pdf_prog_id_prefix = L"SerpentsPDF",  // PDF ProgID prefix.
+         .pdf_prog_id_description =
+-            L"Chromium PDF Document",  // PDF ProgID description.
++            L"Serpents PDF Document",  // PDF ProgID description.
+         .active_setup_guid =
+-            L"{7D2B3E1D-D096-4594-9D8F-A6667F12E0AC}",  // Active Setup
++            L"{6183FA18-CE30-53FE-9E58-8219E3721755}",  // Active Setup
+                                                         // GUID.
+-        .toast_activator_clsid = {0x635EFA6F,
+-                                  0x08D6,
+-                                  0x4EC9,
+-                                  {0xBD, 0x14, 0x8A, 0x0F, 0xDE, 0x97, 0x51,
+-                                   0x59}},  // Toast Activator CLSID.
+-        .elevator_clsid = {0xD133B120,
+-                           0x6DB4,
+-                           0x4D6B,
+-                           {0x8B, 0xFE, 0x83, 0xBF, 0x8C, 0xA1, 0xB1,
+-                            0xB0}},  // Elevator CLSID.
++        .toast_activator_clsid = {0x06025476,
++                                  0x7F39,
++                                  0x5961,
++                                  {0xAD, 0x5C, 0x96, 0x54, 0x9D, 0x1E, 0x58, 0x6C}},  // Toast Activator CLSID.
++        .elevator_clsid = {0x9E7D8882,
++                                  0x5064,
++                                  0x567B,
++                                  {0x8A, 0xB6, 0x9C, 0xF5, 0xE5, 0x93, 0x8C, 0x70}},  // Elevator CLSID.
+         .elevator_iid = {0xbb19a0e5,
+                          0xc6,
+                          0x4966,
+@@ -83,11 +81,10 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
+                           0x3a}},  // IElevator IID and TypeLib
+         // {BB19A0E5-00C6-4966-94B2-5AFEC6FED93A}.
+         .old_elevator_iids = {},
+-        .tracing_service_clsid = {0x83f69367,
+-                                  0x442d,
+-                                  0x447f,
+-                                  {0x8b, 0xcc, 0x0e, 0x3f, 0x97, 0xbe, 0x9c,
+-                                   0xf2}},  // SystemTraceSession CLSID.
++        .tracing_service_clsid = {0xBACAEC4E,
++                                  0x35EC,
++                                  0x52E4,
++                                  {0xA9, 0x28, 0xBF, 0xB6, 0x20, 0x56, 0xDF, 0x06}},  // SystemTraceSession CLSID.
+         .tracing_service_iid = {0xe0b03e2d,
+                                 0x7682,
+                                 0x4d83,
+diff --git a/tools/grit/grit/node/message.py b/tools/grit/grit/node/message.py
+index 74413e10aaeef9a863af3b0a6087f62ae4abcada..4013c5275d0192a98e74e1f1cbe60167c3c99ee5 100644
+--- a/tools/grit/grit/node/message.py
++++ b/tools/grit/grit/node/message.py
+@@ -18,6 +18,13 @@ from grit import util
+ _ELLIPSIS_PATTERN = re.compile(r'(?<!\.)\.\.\.(?=$|\s)')
+ _ELLIPSIS_SYMBOL = '\u2026'  # Ellipsis
+ 
++# Serpents Browser: the product name. Translations are found by the original
++# English text, so the name is replaced afterwards, in every language at once.
++# Credits stay as they are: "The Chromium Authors", links to the Chromium
++# project (">Chromium</a>") and ChromiumOS.
++_PRODUCT_NAME = re.compile(r'(?<!>)Chromium(?! ?OS\b| Authors| open[- ]source)'
++                           r'|(?<=>)Chromium(?!</)(?! ?OS\b| Authors)')
++
+ # Finds whitespace at the start and end of a string which can be multiline.
+ _WHITESPACE = re.compile(
+   r'(?P<start>\s*)(?P<body>.+?)(?P<end>\s*)\Z', re.DOTALL | re.MULTILINE
+@@ -291,6 +298,8 @@ class MessageNode(base.ContentNode):
+       msg = _ELLIPSIS_PATTERN.sub(_ELLIPSIS_SYMBOL, msg)
+     # Always remove all byte order marks (\uFEFF) https://crbug.com/1033305
+     msg = msg.replace('\ufeff', '')
++    if 'Chromium' in msg:
++      msg = _PRODUCT_NAME.sub('Serpents Browser', msg)
+     return msg.replace('[GRITLANGCODE]', lang)
+ 
+   def NameOrOffset(self):

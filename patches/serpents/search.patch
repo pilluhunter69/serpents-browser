@@ -1,0 +1,23 @@
+Google as the default search engine. The base project has none. DuckDuckGo, Bing
+and the others stay in the list in Settings > Search engine.
+
+diff --git a/third_party/search_engines_data/resources/definitions/prepopulated_engines.json b/third_party/search_engines_data/resources/definitions/prepopulated_engines.json
+--- a/third_party/search_engines_data/resources/definitions/prepopulated_engines.json
++++ b/third_party/search_engines_data/resources/definitions/prepopulated_engines.json
+@@ -173,11 +173,12 @@
+     },
+ 
+     "google": {
+-      "name": "No Search",
+-      "keyword": "nosearch",
+-      "favicon_url": "about:blank",
+-      "search_url": "http://{searchTerms}",
++      "name": "Google",
++      "keyword": "google.com",
++      "favicon_url": "https://www.google.com/images/branding/product/ico/googleg_alldp.ico",
++      "search_url": "https://www.google.com/search?q={searchTerms}&ie={inputEncoding}",
++      "suggest_url": "https://www.google.com/complete/search?client=chrome&q={searchTerms}",
+       "new_tab_url": "about:blank",
+       "type": "SEARCH_ENGINE_GOOGLE",
+       "preconnect_to_search_url" : "ALLOWED",
+       "prefetch_likely_navigations" : "ALLOWED",

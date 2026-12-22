@@ -1,0 +1,33 @@
+diff --git a/chrome/browser/extensions/extension_management.cc b/chrome/browser/extensions/extension_management.cc
+index baafdd5df45f2bd5d8bad50e70f0727b28a01348..ef8a6939376761df1d9c611b1f35325ab8b22445 100644
+--- a/chrome/browser/extensions/extension_management.cc
++++ b/chrome/browser/extensions/extension_management.cc
+@@ -395,6 +395,15 @@ bool ExtensionManagement::IsOffstoreInstallAllowed(
+       "always-prompt-for-install") {
+     return true;
+   }
++  // Serpents Browser: extensions from the Chrome Web Store can be added, after
++  // the usual question.
++  if (url.SchemeIs("https") &&
++      ((url.host() == "clients2.google.com" &&
++        url.path().starts_with("/service/update2/crx")) ||
++       (url.host() == "clients2.googleusercontent.com" &&
++        url.path().starts_with("/crx/")))) {
++    return true;
++  }
+   // No allowed install sites specified, disallow by default.
+   if (!global_settings_->install_sources.has_value())
+     return false;
+diff --git a/components/performance_manager/user_tuning/prefs.cc b/components/performance_manager/user_tuning/prefs.cc
+index 8effd2c5e03c16a04cec33db9ea49343e6aa65f2..a1d12c38c58d6be733d07be4b3cc36dc605eaef1 100644
+--- a/components/performance_manager/user_tuning/prefs.cc
++++ b/components/performance_manager/user_tuning/prefs.cc
+@@ -32,7 +32,7 @@ void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
+       kMemorySaverModeTimeBeforeDiscardInMinutes,
+       kDefaultMemorySaverModeTimeBeforeDiscardInMinutes);
+   registry->RegisterIntegerPref(
+-      kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kDisabled));
++      kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kEnabled));
+   registry->RegisterIntegerPref(
+       kMemorySaverModeAggressiveness,
+       static_cast<int>(MemorySaverModeAggressiveness::kMedium));

@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Creates every icon Chromium needs from the Serpents artwork and puts them in
+overlay/. Run it after replacing the artwork.
+
+  assets/logos/icon.png          the app icon (square, 1024 px)
+  assets/logos/head.svg          the cobra head as one shape
+  assets/logos/wordmark-plain.svg the word "Serpents"
+
+Needs Pillow and rsvg-convert (package librsvg2-bin).
+"""
+import io
+import re
+import subprocess
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+LOGOS = ROOT / 'assets' / 'logos'
+THEME = ROOT / 'overlay' / 'chrome' / 'app' / 'theme'
+ICON = Image.open(LOGOS / 'icon.png').convert('RGBA')
+SIZES = [16, 32, 48, 256]
+
+
+def save(image, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+
+
+def square(size):
+    if size > 32:
+        return ICON.resize((size, size), Image.LANCZOS)
+    # Small icons get a larger cobra, or it would be hard to make out.
+    big = 1024
+    image = Image.new('RGBA', (big, big))
+    ImageDraw.Draw(image).rounded_rectangle([0, 0, big - 1, big - 1], 200, fill=(11, 11, 11, 255))
+    head = svg('head.svg', 740, '#FFFFFF')
+    image.alpha_composite(head, ((big - head.width) // 2, (big - head.height) // 2 + 10))
+    return image.resize((size, size), Image.LANCZOS)
+
+
+def svg(name, height, color):
+    text = (LOGOS / name).read_text().replace('#FFFFFF', color)
+    png = subprocess.run(['rsvg-convert', '-h', str(height)], input=text.encode(),
+                         capture_output=True, check=True).stdout
+    return Image.open(io.BytesIO(png)).convert('RGBA')
+
+
+def ico(images, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    largest = max(images, key=lambda i: i.width)
+    largest.save(path, format='ICO', sizes=[i.size for i in images],
+                 append_images=[i for i in images if i is not largest])
+
+
+def document(size, label=None):
+    """A sheet of paper with the cobra on it, for web pages and PDF files."""
+    big = 1024
+    page = Image.new('RGBA', (big, big))
+    draw = ImageDraw.Draw(page)
+    left, top, right, bottom, fold = 160, 40, 864, 984, 210
+    draw.polygon([(left, top), (right - fold, top), (right, top + fold), (right, bottom), (left, bottom)],
+                 fill=(27, 27, 27, 255), outline=(90, 90, 90, 255), width=14)
+    draw.polygon([(right - fold, top), (right - fold, top + fold), (right, top + fold)], fill=(90, 90, 90, 255))
+    head = svg('head.svg', 360, '#FFFFFF')
+    page.alpha_composite(head, ((big - head.width) // 2, 330))
+    if label:
+        font = ImageFont.truetype('DejaVuSans-Bold.ttf', 170)
+        width = draw.textlength(label, font=font)
+        draw.text(((big - width) / 2, 740), label, font=font, fill=(200, 200, 200, 255))
+    return page.resize((size, size), Image.LANCZOS)
+
+
+def wordmark(height, color):
+    """Cobra and name side by side, padded to the size Chromium expects."""
+    canvas = Image.new('RGBA', (round(height * 97 / 22), height))
+    head = svg('head.svg', round(height * 0.72), color)
+    word = svg('wordmark-plain.svg', round(height * 0.86), color)
+    scale = min(1, (canvas.width - head.width - height * 0.2) / word.width)
+    word = word.resize((round(word.width * scale), round(word.height * scale)), Image.LANCZOS)
+    canvas.alpha_composite(head, (0, (height - head.height) // 2))
+    canvas.alpha_composite(word, (round(head.width + height * 0.2), (height - word.height) // 2))
+    return canvas
+
+
+def vector_icon(canvas, path):
+    """Chromium's own drawing format, used for small icons in the toolbar."""
+    text = (LOGOS / 'head.svg').read_text()
+    width, height = map(float, re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', text).groups())
+    margin = canvas / 16
+    scale = (canvas - 2 * margin) / max(width, height)
+    dx, dy = (canvas - width * scale) / 2, (canvas - height * scale) / 2
+    number = lambda v: f'{v:.2f}'.rstrip('0').rstrip('.') or '0'
+    suffix = lambda s: s + 'f' if '.' in s else s
+    lines = ['// Serpents Browser', '// The cobra head, made by build/make_icons.py.', '',
+             f'CANVAS_DIMENSIONS, {canvas},']
+    names = {'M': 'MOVE_TO', 'L': 'LINE_TO', 'C': 'CUBIC_TO', 'Z': 'CLOSE'}
+    for command, rest in re.findall(r'([MLCZz])([^MLCZz]*)', re.search(r' d="([^"]+)"', text).group(1)):
+        values = [float(v) for v in re.findall(r'-?[\d.]+', rest)]
+        step = {'M': 2, 'L': 2, 'C': 6}.get(command.upper())
+        if step is None:
+            lines.append('CLOSE,')
+            continue
+        for i in range(0, len(values), step):
+            points = [suffix(number(v * scale + (dx if k % 2 == 0 else dy)))
+                      for k, v in enumerate(values[i:i + step])]
+            lines.append(f'{names[command.upper()]}, ' + ', '.join(points) + ',')
+    lines[-1] = lines[-1].rstrip(',')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('\n'.join(lines) + '\n')
+
+
+def main():
+    for size in (16, 24, 48, 64, 128, 256):
+        save(square(size), THEME / 'chromium' / f'product_logo_{size}.png')
+        if size != 16:
+            save(square(size), THEME / 'chromium' / 'linux' / f'product_logo_{size}.png')
+    save(svg('head.svg', 18, '#FFFFFF').resize((22, 18)), THEME / 'chromium' / 'product_logo_22_mono.png')
+    for percent, factor in ((100, 1), (200, 2)):
+        folder = THEME / f'default_{percent}_percent' / 'chromium'
+        for size in (16, 32):
+            save(square(size * factor), folder / f'product_logo_{size}.png')
+        save(wordmark(22 * factor, '#1B1B1B'), folder / 'product_logo_name_22.png')
+        save(wordmark(22 * factor, '#FFFFFF'), folder / 'product_logo_name_22_white.png')
+    for size in (16, 32):
+        save(square(size), THEME / 'default_100_percent' / 'chromium' / 'linux' / f'product_logo_{size}.png')
+
+    win = THEME / 'chromium' / 'win'
+    for name in ('chromium', 'app_list', 'omnibox_everywhere'):
+        ico([square(s) for s in SIZES], win / f'{name}.ico')
+    ico([document(s) for s in SIZES], win / 'chromium_doc.ico')
+    ico([document(s, 'PDF') for s in SIZES], win / 'chromium_pdf.ico')
+    save(square(600), win / 'tiles' / 'Logo.png')
+    save(square(176), win / 'tiles' / 'SmallLogo.png')
+
+    head = re.search(r' d="([^"]+)"', (LOGOS / 'head.svg').read_text()).group(1)
+    width, height = map(float, re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', (LOGOS / 'head.svg').read_text()).groups())
+    scale = 256 * 0.72 / width
+    logo = (f'<svg viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<rect width="256" height="256" rx="56" fill="#0B0B0B"/>'
+            f'<path transform="translate({128 - width * scale / 2:.2f} {133 - height * scale / 2:.2f}) scale({scale:.5f})" d="{head}" fill="#fff"/></svg>\n')
+    (THEME / 'chromium' / 'product_logo.svg').write_text(logo)
+
+    icons = ROOT / 'overlay' / 'components' / 'vector_icons' / 'chromium'
+    vector_icon(24, icons / 'product.icon')
+    vector_icon(16, icons / 'product_refresh.icon')
+    vector_icon(16, ROOT / 'overlay' / 'chrome' / 'app' / 'vector_icons' / 'chrome_product.icon')
+    print('icons written to', ROOT / 'overlay')
+
+
+if __name__ == '__main__':
+    main()

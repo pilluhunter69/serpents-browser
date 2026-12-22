@@ -1,0 +1,181 @@
+diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_browser_main.cc
+index 34607f29dfacdc941786c9186a408b8e9157b491..ee27b03e978c0cbbbb49d44fb3e1ca92f81e340e 100644
+--- a/chrome/browser/chrome_browser_main.cc
++++ b/chrome/browser/chrome_browser_main.cc
+@@ -1363,7 +1363,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
+   if (first_run::IsChromeFirstRun()) {
+     if (!base::CommandLine::ForCurrentProcess()->HasSwitch(switches::kApp) &&
+         !base::CommandLine::ForCurrentProcess()->HasSwitch(switches::kAppId)) {
+-      browser_creator_->AddFirstRunTabs({GURL("chrome://ungoogled-first-run")});
+       browser_creator_->AddFirstRunTabs(master_prefs_->new_tabs);
+     }
+   }
+diff --git a/chrome/browser/extensions/BUILD.gn b/chrome/browser/extensions/BUILD.gn
+index bd2a07c23d32c101ba6af616c107bf57c7bd78fe..1142a535c873581f5afbc5e2d2dd0a6c0950e466 100644
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -261,6 +261,7 @@ source_set("extensions") {
+     "component_loader_factory.h",
+     "component_loader_prefs.cc",
+     "component_loader_prefs.h",
++    "serpents_extension.h",
+     "context_menu_helpers.cc",
+     "context_menu_helpers.h",
+     "context_menu_matcher.cc",
+diff --git a/chrome/browser/extensions/api/messaging/launch_context_posix.cc b/chrome/browser/extensions/api/messaging/launch_context_posix.cc
+index 686da413362f5b3acd72bd1cf78601fc5ad67c18..4a1caf39c25baab2b4f3b96ecf408d5fa81a13da 100644
+--- a/chrome/browser/extensions/api/messaging/launch_context_posix.cc
++++ b/chrome/browser/extensions/api/messaging/launch_context_posix.cc
+@@ -17,6 +17,7 @@
+ #include "build/build_config.h"
+ #include "build/chromeos_buildflags.h"
+ #include "chrome/browser/extensions/api/messaging/native_messaging_logging.h"
++#include "chrome/browser/extensions/serpents_extension.h"
+ #include "chrome/common/chrome_paths.h"
+ #include "net/base/file_stream.h"
+ 
+@@ -41,6 +42,15 @@ base::FilePath FindManifestInDir(int dir_key, const std::string& host_name) {
+ base::FilePath LaunchContext::FindManifest(const std::string& host_name,
+                                            bool allow_user_level_hosts,
+                                            std::string& error_message) {
++  // Serpents Browser: the helper of the built-in pages ships with the browser.
++  if (host_name == serpents::kHelperName) {
++    base::FilePath resources;
++    if (base::PathService::Get(chrome::DIR_RESOURCES, &resources)) {
++      return resources.Append(serpents::kHelperFolder)
++          .AppendASCII(host_name + ".json");
++    }
++  }
++
+   base::FilePath result;
+   if (allow_user_level_hosts) {
+     result = FindManifestInDir(chrome::DIR_USER_NATIVE_MESSAGING, host_name);
+diff --git a/chrome/browser/extensions/api/messaging/launch_context_win.cc b/chrome/browser/extensions/api/messaging/launch_context_win.cc
+index bde1be53e4cc246c55c7a036ad6c84edb520fe0a..50526dbd89d9ef1d6751b07000f298e05771902b 100644
+--- a/chrome/browser/extensions/api/messaging/launch_context_win.cc
++++ b/chrome/browser/extensions/api/messaging/launch_context_win.cc
+@@ -20,6 +20,7 @@
+ #include "base/location.h"
+ #include "base/logging.h"
+ #include "base/numerics/safe_conversions.h"
++#include "base/path_service.h"
+ #include "base/process/launch.h"
+ #include "base/process/process.h"
+ #include "base/strings/strcat.h"
+@@ -32,7 +33,9 @@
+ #include "base/win/scoped_handle.h"
+ #include "build/branding_buildflags.h"
+ #include "chrome/browser/extensions/api/messaging/native_messaging_logging.h"
++#include "chrome/browser/extensions/serpents_extension.h"
+ #include "chrome/browser/win/isolated_browser/isolated_browser_support.h"
++#include "chrome/common/chrome_paths.h"
+ #include "crypto/random.h"
+ #include "net/base/file_stream.h"
+ #include "net/base/net_errors.h"
+@@ -183,6 +186,15 @@ base::Process LaunchNativeHostViaCmd(const std::wstring& command,
+ base::FilePath LaunchContext::FindManifest(const std::string& host_name,
+                                            bool allow_user_level_hosts,
+                                            std::string& error_message) {
++  // Serpents Browser: the helper of the built-in pages ships with the browser.
++  if (host_name == serpents::kHelperName) {
++    base::FilePath resources;
++    if (base::PathService::Get(chrome::DIR_RESOURCES, &resources)) {
++      return resources.Append(serpents::kHelperFolder)
++          .AppendASCII(host_name + ".json");
++    }
++  }
++
+   std::wstring host_name_wide = base::UTF8ToWide(host_name);
+ 
+   // If permitted, look in HKEY_CURRENT_USER first. If the manifest isn't found
+diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/extensions/component_loader.cc
+index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..9065561cbc4d569e710da8ada1a173c5e5ee39ac 100644
+--- a/chrome/browser/extensions/component_loader.cc
++++ b/chrome/browser/extensions/component_loader.cc
+@@ -94,6 +94,7 @@
+ 
+ #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
+ #include "chrome/browser/defaults.h"
++#include "chrome/browser/extensions/serpents_extension.h"
+ #endif
+ 
+ #if BUILDFLAG(ENABLE_WEBUI_NTP)
+@@ -712,6 +713,8 @@ void ComponentLoader::AddDefaultComponentExtensions(
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
+   if (!skip_session_components) {
++    Add(serpents::kExtensionManifest,
++        base::FilePath(serpents::kExtensionFolder));
+     AddWebStoreApp();
+ #if BUILDFLAG(IS_CHROMEOS)
+     AddChromeApp();
+diff --git a/chrome/browser/extensions/serpents_extension.h b/chrome/browser/extensions/serpents_extension.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..1df046b936e3ccd413164b01feecb118407f4b42
+--- /dev/null
++++ b/chrome/browser/extensions/serpents_extension.h
+@@ -0,0 +1,64 @@
++// Serpents Browser
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_EXTENSIONS_SERPENTS_EXTENSION_H_
++#define CHROME_BROWSER_EXTENSIONS_SERPENTS_EXTENSION_H_
++
++#include "base/files/file_path.h"
++
++// The Serpents pages (new tab, side strip, settings, about) are an extension
++// that is built into the browser. Its files are in resources/serpents next to
++// the browser, so the pages can change without compiling the browser again.
++namespace serpents {
++
++inline constexpr char kExtensionId[] = "aecdahpdjihpmmciceembhccbjbmbihe";
++
++// Folder with the extension files, relative to the resources folder.
++inline constexpr base::FilePath::CharType kExtensionFolder[] =
++    FILE_PATH_LITERAL("serpents");
++
++// Page shown in the strip along the side of the window.
++inline constexpr char kSidebarPage[] = "sidebar.html";
++
++// The program that connects the browser to Discord. It ships with the browser,
++// so it does not have to be registered with the system.
++inline constexpr char kHelperName[] = "com.serpents.helper";
++inline constexpr base::FilePath::CharType kHelperFolder[] =
++    FILE_PATH_LITERAL("serpents_helper");
++
++inline constexpr char kExtensionManifest[] =
++    R"({
++  "manifest_version": 3,
++  "name": "Serpents Browser",
++  "version": "1.0",
++  "description": "New tab page, side strip and settings of Serpents Browser.",
++  "key": ")"
++    "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3MPZV9jBWgLvmXpGonUA"
++    "/SMMbQ6sabLcC9hpWAEDNo6fG6VFyXF//t9eCOC7+zKN0A846LR6/DgC9JEbvSz3"
++    "vNxjXxoOL6DkcvYKBoURxOkrlL11E32sLBjYI4kgdptcUfwbA5GWwhw8RpdydryF"
++    "e7tzFDkkOPbeIh0YcRNQAO1T+MO41rnDwJ+2L1ZO6Tilna8a2mLPbFVFaWJRyzea"
++    "VXT/xYj0Rf8648qAQH/xFFqNqibkf+MhUMCqmkHILihZuuUWTBstCR3HPO8SAtuC"
++    "AwZoWtslRopn2cEM3fWjj4UWORj9ceZ/TtTbaSVkaV5LlL4mUEiRUpyPTBrkvLYR"
++    "fQIDAQAB"
++    R"(",
++  "incognito": "spanning",
++  "background": { "service_worker": "background.js", "type": "module" },
++  "chrome_url_overrides": { "newtab": "newtab.html" },
++  "options_page": "settings.html",
++  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
++  "permissions": [
++    "alarms", "bookmarks", "declarativeNetRequest",
++    "declarativeNetRequestFeedback", "favicon", "history", "nativeMessaging",
++    "search", "storage", "tabs", "topSites"
++  ],
++  "declarative_net_request": {
++    "rule_resources": [
++      { "id": "trackers", "enabled": true, "path": "rules/trackers.json" }
++    ]
++  }
++})";
++
++}  // namespace serpents
++
++#endif  // CHROME_BROWSER_EXTENSIONS_SERPENTS_EXTENSION_H_
