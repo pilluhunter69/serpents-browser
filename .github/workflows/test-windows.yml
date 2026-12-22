@@ -1,7 +1,12 @@
 # Installs a version from the Releases page on a fresh Windows machine and uses it.
 # The pictures are added to that release; delete them there before publishing it.
+#
+# Runs by itself after every "package".
 name: test-windows
 on:
+  workflow_run:
+    workflows: [package]
+    types: [completed]
   workflow_dispatch:
     inputs:
       release:
@@ -12,16 +17,19 @@ permissions:
 
 jobs:
   test:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-2025
+    env:
+      RELEASE: ${{ inputs.release || 'test' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: gh release download ${{ inputs.release }} -p Serpents-Browser-Setup.exe
+      - run: gh release download $env:RELEASE -p Serpents-Browser-Setup.exe
         env: { GH_TOKEN: '${{ github.token }}' }
       - run: build\windows\test.ps1 .\Serpents-Browser-Setup.exe
       - name: Keep the pictures
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: Compress-Archive shots pictures-windows.zip; gh release upload ${{ inputs.release }} pictures-windows.zip --clobber
+        run: Compress-Archive shots pictures-windows.zip; gh release upload $env:RELEASE pictures-windows.zip --clobber

@@ -9,6 +9,7 @@ workflow and press **Run workflow**.
 | `windows` | The Windows version. Tick *Release build* for the one to give to others. |
 | `preview-linux` | A quick Linux version to try changes, in the release *preview* |
 | `own-files` | Compiles only the source files we change, to find mistakes within minutes |
+| `restart-windows` | Starts a `windows` build again with the newest changes, without preparing the source again |
 | `package` | Makes the installer from a `windows` build and puts it on the Releases page |
 | `test-windows` | Installs a release on a fresh Windows machine and uses it |
 | `test-online` | Tries the Linux version with real websites and the web store |
@@ -23,9 +24,11 @@ number in the address of the run). Then only what changed is compiled again.
 
 ## Making the installer
 
-Run `package` with the run ID of a finished `windows` build. It adds the pages, the
-Discord helper and the pictures. After a change to one of those, only this step is
-needed again.
+This happens by itself after a `windows` build: `package` adds the pages, the Discord
+helper and the pictures and puts the installer into the release *test*, and
+`test-windows` tries it. After a change to the pages, the helper or the pictures, run
+only `package` again, with the run ID of the last finished `windows` build. Tick
+*Release for everyone* for a version to give to others.
 
 The same on your own computer, with Linux or WSL. An existing installer works as the
 source too, for example to put your own pictures into it:

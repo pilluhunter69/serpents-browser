@@ -1,0 +1,41 @@
+# Waits until a running "windows" build has prepared the source, then starts it
+# again with the newest changes. That saves the hours of preparation when
+# something was changed after the build had started.
+name: restart-windows
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Run ID of the "windows" build that is being prepared
+        required: true
+      optimize:
+        description: Release build with all optimisations (has to be the same as in that run)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  restart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run }}
+      OPTIMIZE: ${{ inputs.optimize }}
+      API: repos/${{ github.repository }}/actions
+    steps:
+      - name: Wait for the preparation
+        run: |
+          while :; do
+            state=$(gh api "$API/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | select(.name == "prepare") | "\(.status) \(.conclusion)"' || true)
+            echo "$(date -u +%H:%M) $state"
+            case "$state" in
+              'completed success') exit 0 ;;
+              completed*) exit 1 ;;
+            esac
+            sleep 60
+          done
+      - name: Start again
+        run: gh api -X POST "$API/workflows/windows.yml/dispatches" -f ref=main -f "inputs[optimize]=$OPTIMIZE" -f "inputs[prepared]=$RUN"
