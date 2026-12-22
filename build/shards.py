@@ -24,7 +24,7 @@ CODEGEN = re.compile(r'\.(h|hh|hpp|inc|rlib|rmeta|cc|cpp|c|S|asm|json|pak|ts|js)
 
 
 def ninja_inputs(out, ninja):
-    text = subprocess.run([ninja, '-C', str(out), '-t', 'inputs', *TARGETS],
+    text = subprocess.run([str(ninja), '-C', str(out), '-t', 'inputs', *TARGETS],
                           check=True, capture_output=True, text=True).stdout
     return [line.strip() for line in text.splitlines() if line.strip()]
 
@@ -54,13 +54,12 @@ def split(out, ninja, count, index):
     write_phony(out, 'shard', mine)
 
 
-def own(out, ninja):
+def own_targets(out, ninja):
     listing = out.parent.parent / '.serpents_originals' / 'files.txt'
     changed = [line.split(' ', 1)[1] for line in listing.read_text(encoding='utf-8').splitlines()]
     known = set(ninja_inputs(out, ninja))
     # "file.cc^" is ninja's way to say "whatever is made from file.cc".
-    print('\n'.join(f'../../{name}^' for name in changed
-                    if name.endswith('.cc') and f'../../{name}' in known))
+    return [f'../../{name}^' for name in changed if name.endswith('.cc') and f'../../{name}' in known]
 
 
 def read_deps(path):
@@ -148,7 +147,7 @@ def main():
     elif command == 'merge':
         merge(out, [Path(p) for p in rest])
     elif command == 'own':
-        own(out, ninja)
+        print('\n'.join(own_targets(out, ninja)))
     else:
         sys.exit(__doc__)
 

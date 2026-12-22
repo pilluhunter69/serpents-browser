@@ -11,6 +11,51 @@ index 8f563d16be76f7339b7f5694379b6b676e93e331..8543e24a187c4cf7a965e02dc17f2c8c
    registry->RegisterIntegerPref(prefs::kUserColor, SK_ColorTRANSPARENT);
    registry->RegisterIntegerPref(
        prefs::kBrowserColorVariant,
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+index 8efc130eb69255aa36fa0ba4aa317ab60b539d81..7cb5dfd9057b019dd8de71d39730759ff6ff1d4b 100644
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -1499,6 +1499,8 @@ source_set("layout_constants") {
+   sources = [
+     "layout_constants.cc",
+     "layout_constants.h",
++    "serpents_look.cc",
++    "serpents_look.h",
+   ]
+ 
+   public_deps = [ "//ui/gfx/geometry" ]
+@@ -1508,8 +1510,11 @@ source_set("layout_constants") {
+     "//chrome/browser/ui:ui_features",
+     "//chrome/common:chrome_features",
+     "//components/omnibox/common",
++    "//components/prefs",
++    "//skia",
+     "//ui/base",
+     "//ui/base:features",
++    "//ui/color",
+   ]
+ 
+   if (!is_android) {
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+index 42a5109c0a95d60018437ca11c427af01671e14b..a64db2414a5a12e744b8ee6d35eba49af642bade 100644
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -11,6 +11,7 @@
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/serpents_look.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/upgrade_detector/upgrade_detector.h"
+ #include "chrome/common/buildflags.h"
+@@ -33,6 +34,7 @@
+ #endif
+ 
+ void RegisterBrowserPrefs(PrefRegistrySimple* registry) {
++  serpents::RegisterLookPrefs(registry);
+   registry->RegisterBooleanPref(prefs::kAllowFileSelectionDialogs, true);
+ 
+ #if !BUILDFLAG(IS_ANDROID)
 diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/color/chrome_color_mixers.cc
 index 721cb586c20bdd4c7ab8a0d6f0d51e9041b486e5..dc41183e04802d48dcb48a25753650db8b88a206 100644
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
@@ -73,6 +118,217 @@ index 721cb586c20bdd4c7ab8a0d6f0d51e9041b486e5..dc41183e04802d48dcb48a25753650db
  
    if (key.custom_theme) {
      key.custom_theme->AddColorMixers(provider, key);
+diff --git a/chrome/browser/ui/layout_constants.cc b/chrome/browser/ui/layout_constants.cc
+index 01c89d9f34609f6e53cc8a0ca09ca32d7772e714..c3b65939a16cc732ff906014190fbcde6327d663 100644
+--- a/chrome/browser/ui/layout_constants.cc
++++ b/chrome/browser/ui/layout_constants.cc
+@@ -6,6 +6,7 @@
+ 
+ #include "base/notreached.h"
+ #include "build/build_config.h"
++#include "chrome/browser/ui/serpents_look.h"
+ #include "chrome/browser/ui/tabs/features.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "components/omnibox/common/omnibox_features.h"
+@@ -19,6 +20,8 @@
+ 
+ int GetLayoutConstant(LayoutConstant constant) {
+   const bool touch_ui = ui::TouchUiController::Get()->touch_ui();
++  // Serpents Browser: lower tabs and toolbar.
++  const bool compact = !touch_ui && serpents::IsCompact();
+   switch (constant) {
+     case LayoutConstant::kAppMenuProfileRowAvatarIconSize:
+       return 24;
+@@ -34,7 +37,7 @@ int GetLayoutConstant(LayoutConstant constant) {
+              bookmark_bar_attached_vertical_margin;
+     }
+     case LayoutConstant::kBookmarkBarButtonHeight:
+-      return touch_ui ? 36 : 28;
++      return touch_ui ? 36 : (compact ? 24 : 28);
+     case LayoutConstant::kBookmarkBarButtonPadding:
+       return GetLayoutConstant(LayoutConstant::kToolbarElementPadding);
+     case LayoutConstant::kBookmarkBarButtonImageLabelPadding:
+@@ -88,7 +91,7 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kLocationBarTrailingDecorationInnerPadding:
+       return touch_ui ? 3 : 8;
+     case LayoutConstant::kLocationBarHeight:
+-      return touch_ui ? 36 : 34;
++      return touch_ui ? 36 : (compact ? 28 : 34);
+     // LINT.IfChange(LocationBarIconSize)
+     case LayoutConstant::kLocationBarIconSize:
+       return touch_ui ? 20 : 16;
+@@ -114,12 +117,13 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kTabCloseButtonSize:
+       return touch_ui ? 24 : (features::IsRoundedIconsEnabled() ? 14 : 16);
+     case LayoutConstant::kTabHeight:
+-      return 34 + GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap);
++      return (compact ? 28 : 34) +
++             GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap);
+     case LayoutConstant::kTabStripHeight:
+       return GetLayoutConstant(LayoutConstant::kTabHeight) +
+              GetLayoutConstant(LayoutConstant::kTabStripPadding);
+     case LayoutConstant::kTabStripPadding:
+-      return 6;
++      return compact ? 4 : 6;
+     case LayoutConstant::kTabSeparatorHeight:
+       return touch_ui ? 24 : 20;
+     case LayoutConstant::kTabPreTitlePadding:
+@@ -133,7 +137,7 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kTabstripToolbarOverlap:
+       return 1;
+     case LayoutConstant::kToolbarButtonHeight:
+-      return touch_ui ? 48 : 34;
++      return touch_ui ? 48 : (compact ? 28 : 34);
+     case LayoutConstant::kToolbarButtonIconSize:
+       return touch_ui ? kDefaultTouchableIconSize
+                       : kDefaultIconSizeChromeRefresh;
+@@ -201,6 +205,7 @@ int GetLayoutConstant(LayoutConstant constant) {
+ 
+ gfx::Insets GetLayoutInsets(LayoutInset inset) {
+   const bool touch_ui = ui::TouchUiController::Get()->touch_ui();
++  const bool compact = !touch_ui && serpents::IsCompact();
+   switch (inset) {
+     case DOWNLOAD_ICON:
+       return gfx::Insets(4);
+@@ -227,13 +232,14 @@ gfx::Insets GetLayoutInsets(LayoutInset inset) {
+     }
+ 
+     case TOOLBAR_BUTTON:
+-      return gfx::Insets(touch_ui ? 12 : 7);
++      return gfx::Insets(touch_ui ? 12 : (compact ? 4 : 7));
+ 
+     case BROWSER_APP_MENU_CHIP_PADDING:
+       if (touch_ui) {
+         return GetLayoutInsets(TOOLBAR_BUTTON);
+       } else {
+-        return gfx::Insets::TLBR(7, 4, 7, 6);
++        return compact ? gfx::Insets::TLBR(4, 4, 4, 6)
++                       : gfx::Insets::TLBR(7, 4, 7, 6);
+       }
+ 
+     case WEB_APP_APP_MENU_CHIP_PADDING:
+@@ -246,11 +252,13 @@ gfx::Insets GetLayoutInsets(LayoutInset inset) {
+       if (touch_ui) {
+         return GetLayoutInsets(TOOLBAR_BUTTON);
+       } else {
+-        return gfx::Insets::TLBR(7, 10, 7, 4);
++        return compact ? gfx::Insets::TLBR(4, 10, 4, 4)
++                       : gfx::Insets::TLBR(7, 10, 7, 4);
+       }
+ 
+     case TOOLBAR_INTERIOR_MARGIN:
+-      return touch_ui ? gfx::Insets::VH(4, 0) : gfx::Insets::VH(6, 6);
++      return touch_ui ? gfx::Insets::VH(4, 0)
++                      : gfx::Insets::VH(compact ? 3 : 6, 6);
+ 
+     case WEBUI_TAB_STRIP_TOOLBAR_INTERIOR_MARGIN:
+       return gfx::Insets::VH(4, 0);
+diff --git a/chrome/browser/ui/serpents_look.cc b/chrome/browser/ui/serpents_look.cc
+new file mode 100644
+index 0000000000000000000000000000000000000000..c7def16a6871de41b76194006333d80ee0fe2f83
+--- /dev/null
++++ b/chrome/browser/ui/serpents_look.cc
+@@ -0,0 +1,61 @@
++// Serpents Browser
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/serpents_look.h"
++
++#include <algorithm>
++#include <cstdint>
++#include <optional>
++#include <string>
++#include <string_view>
++
++#include "base/strings/string_number_conversions.h"
++#include "components/prefs/pref_registry_simple.h"
++#include "components/prefs/pref_service.h"
++#include "third_party/skia/include/core/SkColor.h"
++#include "ui/color/serpents_look.h"
++
++namespace serpents {
++
++namespace {
++
++constexpr int kDarkestShade = -11;
++constexpr int kLightestShade = 32;
++
++constinit std::optional<bool> g_compact;
++
++}  // namespace
++
++void RegisterLookPrefs(PrefRegistrySimple* registry) {
++  registry->RegisterIntegerPref(kShadePref, 0);
++  registry->RegisterStringPref(kAccentPref, "#A8A8A8");
++  registry->RegisterBooleanPref(kCompactPref, false);
++}
++
++bool LoadLook(const PrefService* local_state) {
++  if (!g_compact.has_value()) {
++    g_compact = local_state->GetBoolean(kCompactPref);
++  }
++
++  ui::SerpentsLook look;
++  look.shade = std::clamp(local_state->GetInteger(kShadePref), kDarkestShade,
++                          kLightestShade);
++  const std::string& accent = local_state->GetString(kAccentPref);
++  uint32_t color = 0;
++  if (accent.size() == 7 && accent[0] == '#' &&
++      base::HexStringToUInt(std::string_view(accent).substr(1), &color)) {
++    look.accent = SkColorSetA(color, SK_AlphaOPAQUE);
++  }
++  if (look == ui::GetSerpentsLook()) {
++    return false;
++  }
++  ui::SetSerpentsLook(look);
++  return true;
++}
++
++bool IsCompact() {
++  return g_compact.value_or(false);
++}
++
++}  // namespace serpents
+diff --git a/chrome/browser/ui/serpents_look.h b/chrome/browser/ui/serpents_look.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..d9ae6ef8f5d9075edc0954bcff3c618de3c25b3e
+--- /dev/null
++++ b/chrome/browser/ui/serpents_look.h
+@@ -0,0 +1,33 @@
++// Serpents Browser
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_SERPENTS_LOOK_H_
++#define CHROME_BROWSER_UI_SERPENTS_LOOK_H_
++
++class PrefRegistrySimple;
++class PrefService;
++
++// Settings for the look of the browser windows. The built-in settings page
++// (resources/serpents/settings.html) changes them.
++namespace serpents {
++
++// Integer: added to the red, green and blue of all dark surfaces.
++inline constexpr char kShadePref[] = "serpents.shade";
++// String: a color such as "#A8A8A8".
++inline constexpr char kAccentPref[] = "serpents.accent";
++// Boolean: lower tabs and toolbar.
++inline constexpr char kCompactPref[] = "serpents.compact";
++
++void RegisterLookPrefs(PrefRegistrySimple* registry);
++
++// Reads the settings from `local_state`. Returns whether the colors changed.
++bool LoadLook(const PrefService* local_state);
++
++// Whether tabs and toolbar are lower. This is decided once, when the browser
++// starts, because open windows cannot change their measurements.
++bool IsCompact();
++
++}  // namespace serpents
++
++#endif  // CHROME_BROWSER_UI_SERPENTS_LOOK_H_
 diff --git a/chrome/browser/ui/views/tabs/BUILD.gn b/chrome/browser/ui/views/tabs/BUILD.gn
 index 2e6c554a4f3a47d386906e3416f0599f74a4335c..b47f0f8a6099d07a8f284225d4294d0886a897c6 100644
 --- a/chrome/browser/ui/views/tabs/BUILD.gn
@@ -440,104 +696,191 @@ index be2907861d483b48576a7c7e87f8c9cc59840afc..617031d91bce23280a119c9bb55526a0
    // AppMenuIconController::Delegate:
    void UpdateTypeAndSeverity(
        AppMenuIconController::TypeAndSeverity type_and_severity) override;
+diff --git a/ui/color/BUILD.gn b/ui/color/BUILD.gn
+index 4535fc502ddc9b5498d50f710bdc4a09ed1cb199..9c8c7f1cdcbc76e8ca13c2b3e7bef3a721bca98d 100644
+--- a/ui/color/BUILD.gn
++++ b/ui/color/BUILD.gn
+@@ -77,6 +77,8 @@ component("color") {
+     "color_transform.cc",
+     "color_transform.h",
+     "color_variant.cc",
++    "serpents_look.cc",
++    "serpents_look.h",
+   ]
+ 
+   configs += [ "//build/config/compiler:prevent_unsafe_narrowing" ]
 diff --git a/ui/color/ref_color_mixer.cc b/ui/color/ref_color_mixer.cc
-index c94d55ee6369be6241b76f67537981936887d7b0..14cf28c5dafd50ef61d8455225145daba6a9401c 100644
+index c94d55ee6369be6241b76f67537981936887d7b0..8fcd6886901bb02a36655bb2b8ef1c35c05a90e2 100644
 --- a/ui/color/ref_color_mixer.cc
 +++ b/ui/color/ref_color_mixer.cc
-@@ -180,6 +180,92 @@ void AddBaselinePalette(ColorProvider* provider,
+@@ -4,10 +4,13 @@
+ 
+ #include "ui/color/ref_color_mixer.h"
+ 
++#include <algorithm>
++#include <cstdint>
+ #include <memory>
+ 
+ #include "base/feature_list.h"
+ #include "base/logging.h"
++#include "base/numerics/safe_conversions.h"
+ #include "third_party/skia/include/core/SkColor.h"
+ #include "ui/base/ui_base_features.h"
+ #include "ui/color/color_id.h"
+@@ -18,7 +21,9 @@
+ #include "ui/color/color_recipe.h"
+ #include "ui/color/dynamic_color/palette.h"
+ #include "ui/color/dynamic_color/palette_factory.h"
++#include "ui/color/serpents_look.h"
+ #include "ui/gfx/color_palette.h"
++#include "ui/gfx/color_utils.h"
+ 
+ namespace ui {
+ 
+@@ -180,6 +185,142 @@ void AddBaselinePalette(ColorProvider* provider,
    }
  }
  
-+// Serpents Browser palette. The accent is a soft grey in both modes; the black
-+// surfaces only apply in dark mode, so light mode stays readable.
++namespace {
++
++// The Serpents Browser palette: a grey for every tone.
++struct SerpentsTone {
++  ColorId id;
++  uint8_t grey;
++};
++
++// Take on the accent color. With the default accent, a soft grey, they stay
++// exactly as they are here.
++constexpr SerpentsTone kSerpentsAccentTones[] = {
++    {kColorRefPrimary0, 0x00},
++    {kColorRefPrimary10, 0x14},
++    {kColorRefPrimary20, 0x1B},
++    {kColorRefPrimary25, 0x22},
++    {kColorRefPrimary30, 0x2E},
++    {kColorRefPrimary40, 0x4A},
++    {kColorRefPrimary50, 0x6B},
++    {kColorRefPrimary60, 0x8A},
++    {kColorRefPrimary70, 0x9B},
++    {kColorRefPrimary80, 0xA8},
++    {kColorRefPrimary90, 0xD6},
++    {kColorRefPrimary95, 0xEB},
++    {kColorRefPrimary99, 0xFA},
++    {kColorRefPrimary100, 0xFF},
++    {kColorRefSecondary0, 0x00},
++    {kColorRefSecondary10, 0x12},
++    {kColorRefSecondary12, 0x14},
++    {kColorRefSecondary15, 0x17},
++    {kColorRefSecondary20, 0x1B},
++    {kColorRefSecondary25, 0x22},
++    {kColorRefSecondary30, 0x2A},
++    {kColorRefSecondary35, 0x33},
++    {kColorRefSecondary40, 0x4A},
++    {kColorRefSecondary50, 0x6B},
++    {kColorRefSecondary60, 0x8A},
++    {kColorRefSecondary70, 0x9E},
++    {kColorRefSecondary80, 0xB8},
++    {kColorRefSecondary90, 0xDC},
++    {kColorRefSecondary95, 0xEE},
++    {kColorRefSecondary99, 0xFA},
++    {kColorRefSecondary100, 0xFF},
++};
++
++// Get lighter or darker with the chosen shade.
++constexpr SerpentsTone kSerpentsSurfaceTones[] = {
++    {kColorRefNeutral0, 0x00},
++    {kColorRefNeutral4, 0x07},
++    {kColorRefNeutral6, 0x08},
++    {kColorRefNeutral8, 0x0A},
++    {kColorRefNeutral10, 0x0B},
++    {kColorRefNeutral12, 0x11},
++    {kColorRefNeutral15, 0x15},
++    {kColorRefNeutral17, 0x18},
++    {kColorRefNeutral20, 0x1B},
++    {kColorRefNeutral22, 0x1E},
++    {kColorRefNeutral24, 0x21},
++    {kColorRefNeutral25, 0x22},
++    {kColorRefNeutral30, 0x2A},
++    {kColorRefNeutral40, 0x3A},
++    {kColorRefNeutral50, 0x56},
++    {kColorRefNeutral60, 0x7A},
++    {kColorRefNeutral70, 0x9A},
++    {kColorRefNeutral80, 0xBD},
++    {kColorRefNeutral87, 0xD2},
++    {kColorRefNeutral90, 0xFF},
++    {kColorRefNeutral92, 0xFF},
++    {kColorRefNeutral94, 0xFF},
++    {kColorRefNeutral95, 0xFF},
++    {kColorRefNeutral96, 0xFF},
++    {kColorRefNeutral98, 0xFF},
++    {kColorRefNeutral99, 0xFF},
++    {kColorRefNeutral100, 0xFF},
++    {kColorRefNeutralVariant0, 0x00},
++    {kColorRefNeutralVariant10, 0x0E},
++    {kColorRefNeutralVariant15, 0x15},
++    {kColorRefNeutralVariant20, 0x1B},
++    {kColorRefNeutralVariant30, 0x2A},
++    {kColorRefNeutralVariant40, 0x3A},
++    {kColorRefNeutralVariant50, 0x56},
++    {kColorRefNeutralVariant60, 0x7A},
++    {kColorRefNeutralVariant70, 0x9A},
++    {kColorRefNeutralVariant80, 0xBD},
++    {kColorRefNeutralVariant90, 0xE6},
++    {kColorRefNeutralVariant95, 0xF2},
++    {kColorRefNeutralVariant99, 0xFC},
++    {kColorRefNeutralVariant100, 0xFF},
++};
++
++// Colors `grey` like `accent`. Greys as bright as the accent get its full
++// color, and black and white get none of it.
++SkColor TintGrey(uint8_t grey, SkColor accent) {
++  const float brightness =
++      (SkColorGetR(accent) + SkColorGetG(accent) + SkColorGetB(accent)) / 3.0f;
++  const float room = std::min(brightness, 255.0f - brightness);
++  if (room <= 0.0f) {
++    return SkColorSetRGB(grey, grey, grey);
++  }
++  const float strength = std::min<float>(grey, 255 - grey) / room;
++  const auto channel = [&](U8CPU value) {
++    return base::ClampRound<uint8_t>(grey + (value - brightness) * strength);
++  };
++  return SkColorSetRGB(channel(SkColorGetR(accent)),
++                       channel(SkColorGetG(accent)),
++                       channel(SkColorGetB(accent)));
++}
++
++}  // namespace
++
++// The accent colors apply in light mode too. The black surfaces only apply in
++// dark mode, so light mode stays readable.
 +void AddSerpentsPalette(ColorProvider* provider,
 +                        ColorProviderKey::ColorMode color_mode) {
++  const SerpentsLook& look = GetSerpentsLook();
 +  ColorMixer& mixer = provider->AddMixer();
-+  mixer[kColorRefPrimary0] = {SkColorSetRGB(0x00, 0x00, 0x00)};
-+  mixer[kColorRefPrimary10] = {SkColorSetRGB(0x14, 0x14, 0x14)};
-+  mixer[kColorRefPrimary20] = {SkColorSetRGB(0x1B, 0x1B, 0x1B)};
-+  mixer[kColorRefPrimary25] = {SkColorSetRGB(0x22, 0x22, 0x22)};
-+  mixer[kColorRefPrimary30] = {SkColorSetRGB(0x2E, 0x2E, 0x2E)};
-+  mixer[kColorRefPrimary40] = {SkColorSetRGB(0x4A, 0x4A, 0x4A)};
-+  mixer[kColorRefPrimary50] = {SkColorSetRGB(0x6B, 0x6B, 0x6B)};
-+  mixer[kColorRefPrimary60] = {SkColorSetRGB(0x8A, 0x8A, 0x8A)};
-+  mixer[kColorRefPrimary70] = {SkColorSetRGB(0x9B, 0x9B, 0x9B)};
-+  mixer[kColorRefPrimary80] = {SkColorSetRGB(0xA8, 0xA8, 0xA8)};
-+  mixer[kColorRefPrimary90] = {SkColorSetRGB(0xD6, 0xD6, 0xD6)};
-+  mixer[kColorRefPrimary95] = {SkColorSetRGB(0xEB, 0xEB, 0xEB)};
-+  mixer[kColorRefPrimary99] = {SkColorSetRGB(0xFA, 0xFA, 0xFA)};
-+  mixer[kColorRefPrimary100] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
-+
-+  mixer[kColorRefSecondary0] = {SkColorSetRGB(0x00, 0x00, 0x00)};
-+  mixer[kColorRefSecondary10] = {SkColorSetRGB(0x12, 0x12, 0x12)};
-+  mixer[kColorRefSecondary12] = {SkColorSetRGB(0x14, 0x14, 0x14)};
-+  mixer[kColorRefSecondary15] = {SkColorSetRGB(0x17, 0x17, 0x17)};
-+  mixer[kColorRefSecondary20] = {SkColorSetRGB(0x1B, 0x1B, 0x1B)};
-+  mixer[kColorRefSecondary25] = {SkColorSetRGB(0x22, 0x22, 0x22)};
-+  mixer[kColorRefSecondary30] = {SkColorSetRGB(0x2A, 0x2A, 0x2A)};
-+  mixer[kColorRefSecondary35] = {SkColorSetRGB(0x33, 0x33, 0x33)};
-+  mixer[kColorRefSecondary40] = {SkColorSetRGB(0x4A, 0x4A, 0x4A)};
-+  mixer[kColorRefSecondary50] = {SkColorSetRGB(0x6B, 0x6B, 0x6B)};
-+  mixer[kColorRefSecondary60] = {SkColorSetRGB(0x8A, 0x8A, 0x8A)};
-+  mixer[kColorRefSecondary70] = {SkColorSetRGB(0x9E, 0x9E, 0x9E)};
-+  mixer[kColorRefSecondary80] = {SkColorSetRGB(0xB8, 0xB8, 0xB8)};
-+  mixer[kColorRefSecondary90] = {SkColorSetRGB(0xDC, 0xDC, 0xDC)};
-+  mixer[kColorRefSecondary95] = {SkColorSetRGB(0xEE, 0xEE, 0xEE)};
-+  mixer[kColorRefSecondary99] = {SkColorSetRGB(0xFA, 0xFA, 0xFA)};
-+  mixer[kColorRefSecondary100] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
++  for (const auto& [id, grey] : kSerpentsAccentTones) {
++    mixer[id] = {TintGrey(grey, look.accent)};
++  }
++  // What stands out in dark mode has exactly the chosen color, unless it would
++  // be too dark to see.
++  mixer[kColorRefPrimary80] = {
++      color_utils::BlendForMinContrast(look.accent,
++                                       SkColorSetRGB(0x1B, 0x1B, 0x1B))
++          .color};
 +
 +  if (color_mode != ColorProviderKey::ColorMode::kDark) {
 +    return;
 +  }
-+
-+  mixer[kColorRefNeutral0] = {SkColorSetRGB(0x00, 0x00, 0x00)};
-+  mixer[kColorRefNeutral4] = {SkColorSetRGB(0x07, 0x07, 0x07)};
-+  mixer[kColorRefNeutral6] = {SkColorSetRGB(0x08, 0x08, 0x08)};
-+  mixer[kColorRefNeutral8] = {SkColorSetRGB(0x0A, 0x0A, 0x0A)};
-+  mixer[kColorRefNeutral10] = {SkColorSetRGB(0x0B, 0x0B, 0x0B)};
-+  mixer[kColorRefNeutral12] = {SkColorSetRGB(0x11, 0x11, 0x11)};
-+  mixer[kColorRefNeutral15] = {SkColorSetRGB(0x15, 0x15, 0x15)};
-+  mixer[kColorRefNeutral17] = {SkColorSetRGB(0x18, 0x18, 0x18)};
-+  mixer[kColorRefNeutral20] = {SkColorSetRGB(0x1B, 0x1B, 0x1B)};
-+  mixer[kColorRefNeutral22] = {SkColorSetRGB(0x1E, 0x1E, 0x1E)};
-+  mixer[kColorRefNeutral24] = {SkColorSetRGB(0x21, 0x21, 0x21)};
-+  mixer[kColorRefNeutral25] = {SkColorSetRGB(0x22, 0x22, 0x22)};
-+  mixer[kColorRefNeutral30] = {SkColorSetRGB(0x2A, 0x2A, 0x2A)};
-+  mixer[kColorRefNeutral40] = {SkColorSetRGB(0x3A, 0x3A, 0x3A)};
-+  mixer[kColorRefNeutral50] = {SkColorSetRGB(0x56, 0x56, 0x56)};
-+  mixer[kColorRefNeutral60] = {SkColorSetRGB(0x7A, 0x7A, 0x7A)};
-+  mixer[kColorRefNeutral70] = {SkColorSetRGB(0x9A, 0x9A, 0x9A)};
-+  mixer[kColorRefNeutral80] = {SkColorSetRGB(0xBD, 0xBD, 0xBD)};
-+  mixer[kColorRefNeutral87] = {SkColorSetRGB(0xD2, 0xD2, 0xD2)};
-+  mixer[kColorRefNeutral90] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
-+  mixer[kColorRefNeutral92] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
-+  mixer[kColorRefNeutral94] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
-+  mixer[kColorRefNeutral95] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
-+  mixer[kColorRefNeutral96] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
-+  mixer[kColorRefNeutral98] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
-+  mixer[kColorRefNeutral99] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
-+  mixer[kColorRefNeutral100] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
-+
-+  mixer[kColorRefNeutralVariant0] = {SkColorSetRGB(0x00, 0x00, 0x00)};
-+  mixer[kColorRefNeutralVariant10] = {SkColorSetRGB(0x0E, 0x0E, 0x0E)};
-+  mixer[kColorRefNeutralVariant15] = {SkColorSetRGB(0x15, 0x15, 0x15)};
-+  mixer[kColorRefNeutralVariant20] = {SkColorSetRGB(0x1B, 0x1B, 0x1B)};
-+  mixer[kColorRefNeutralVariant30] = {SkColorSetRGB(0x2A, 0x2A, 0x2A)};
-+  mixer[kColorRefNeutralVariant40] = {SkColorSetRGB(0x3A, 0x3A, 0x3A)};
-+  mixer[kColorRefNeutralVariant50] = {SkColorSetRGB(0x56, 0x56, 0x56)};
-+  mixer[kColorRefNeutralVariant60] = {SkColorSetRGB(0x7A, 0x7A, 0x7A)};
-+  mixer[kColorRefNeutralVariant70] = {SkColorSetRGB(0x9A, 0x9A, 0x9A)};
-+  mixer[kColorRefNeutralVariant80] = {SkColorSetRGB(0xBD, 0xBD, 0xBD)};
-+  mixer[kColorRefNeutralVariant90] = {SkColorSetRGB(0xE6, 0xE6, 0xE6)};
-+  mixer[kColorRefNeutralVariant95] = {SkColorSetRGB(0xF2, 0xF2, 0xF2)};
-+  mixer[kColorRefNeutralVariant99] = {SkColorSetRGB(0xFC, 0xFC, 0xFC)};
-+  mixer[kColorRefNeutralVariant100] = {SkColorSetRGB(0xFF, 0xFF, 0xFF)};
++  for (const auto& [id, grey] : kSerpentsSurfaceTones) {
++    // Text and other light tones do not change.
++    const uint8_t shaded =
++        grey < 0x60 ? base::saturated_cast<uint8_t>(grey + look.shade) : grey;
++    mixer[id] = {SkColorSetRGB(shaded, shaded, shaded)};
++  }
 +}
 +
  // Adds the dynamic color palette tokens based on user_color. This is the base
  // palette so it is independent of ColorMode.
  void AddGeneratedPalette(ColorProvider* provider,
-@@ -303,6 +389,7 @@ void AddRefColorMixer(ColorProvider* provider, const ColorProviderKey& key) {
+@@ -303,6 +444,7 @@ void AddRefColorMixer(ColorProvider* provider, const ColorProviderKey& key) {
        key.user_color_source == ColorProviderKey::UserColorSource::kBaseline ||
        key.user_color_source == ColorProviderKey::UserColorSource::kGrayscale) {
      AddBaselinePalette(provider, key.color_mode);
@@ -545,6 +888,74 @@ index c94d55ee6369be6241b76f67537981936887d7b0..14cf28c5dafd50ef61d8455225145dab
    } else {
      // The default value for schemes is Tonal Spot.
      auto variant = key.scheme_variant.value_or(
+diff --git a/ui/color/serpents_look.cc b/ui/color/serpents_look.cc
+new file mode 100644
+index 0000000000000000000000000000000000000000..459067218d6e6eab5bba93927d43fdb8e337034d
+--- /dev/null
++++ b/ui/color/serpents_look.cc
+@@ -0,0 +1,23 @@
++// Serpents Browser
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "ui/color/serpents_look.h"
++
++namespace ui {
++
++namespace {
++
++constinit SerpentsLook g_look;
++
++}  // namespace
++
++const SerpentsLook& GetSerpentsLook() {
++  return g_look;
++}
++
++void SetSerpentsLook(const SerpentsLook& look) {
++  g_look = look;
++}
++
++}  // namespace ui
+diff --git a/ui/color/serpents_look.h b/ui/color/serpents_look.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..256c496508b6d296295938f38c6af5ba421a9a64
+--- /dev/null
++++ b/ui/color/serpents_look.h
+@@ -0,0 +1,33 @@
++// Serpents Browser
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef UI_COLOR_SERPENTS_LOOK_H_
++#define UI_COLOR_SERPENTS_LOOK_H_
++
++#include "base/component_export.h"
++#include "third_party/skia/include/core/SkColor.h"
++
++namespace ui {
++
++// The colors chosen under Settings > Appearance. They apply to all windows, as
++// long as no other theme is in use.
++struct SerpentsLook {
++  bool operator==(const SerpentsLook&) const = default;
++
++  // Added to the red, green and blue of every dark surface.
++  int shade = 0;
++
++  // For what stands out: selected items, links, buttons and focus rings.
++  SkColor accent = SkColorSetRGB(0xA8, 0xA8, 0xA8);
++};
++
++COMPONENT_EXPORT(COLOR) const SerpentsLook& GetSerpentsLook();
++
++// Windows that are open keep their colors until
++// NativeTheme::NotifyOnNativeThemeUpdated() is called.
++COMPONENT_EXPORT(COLOR) void SetSerpentsLook(const SerpentsLook& look);
++
++}  // namespace ui
++
++#endif  // UI_COLOR_SERPENTS_LOOK_H_
 diff --git a/ui/color/sys_color_mixer.cc b/ui/color/sys_color_mixer.cc
 index 688497bc975c07d8a6741e5cd747fdaf2a4ae02b..43cc486bfb3519e9834180b3e382b4d7c7a46d4e 100644
 --- a/ui/color/sys_color_mixer.cc

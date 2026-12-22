@@ -1,0 +1,16 @@
+diff --git a/extensions/browser/updater/extension_downloader.cc b/extensions/browser/updater/extension_downloader.cc
+index dc22e6d3ceae6c5a7d5e43161c504965cb695162..8c309a5d75f91988788148ff8091feda0613f4c1 100644
+--- a/extensions/browser/updater/extension_downloader.cc
++++ b/extensions/browser/updater/extension_downloader.cc
+@@ -350,6 +350,11 @@ void ExtensionDownloader::DoStartAllPending() {
+     AddToFetches(fetches_preparing, std::move(task));
+   pending_tasks_.clear();
+ 
++  for (auto& fetch_list : fetches_preparing) {
++    for (auto& fetch : fetch_list.second) {
++      StartUpdateCheck(std::move(fetch));
++    }
++  }
+ }
+ 
+ void ExtensionDownloader::SetIdentityManager(

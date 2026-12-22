@@ -1,0 +1,118 @@
+# Builds Serpents Browser for Windows. The compile is split over 16 machines.
+#
+# "optimize" adds the slow whole-program optimisation; use it for releases. When
+# "reuse" names an earlier run with the same setting, its results are used and
+# only what changed since then is compiled.
+name: windows
+on:
+  workflow_dispatch:
+    inputs:
+      optimize:
+        description: Release build with all optimisations
+        type: boolean
+        default: false
+      reuse:
+        description: "Run ID of an earlier build to continue from (empty: full build)"
+        required: false
+        default: ''
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: windows-${{ inputs.optimize }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  prepare:
+    if: inputs.reuse == ''
+    runs-on: windows-2022
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: serpents }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Set up the machine
+        run: serpents/build/windows/setup.ps1
+      - name: Download and prepare the source code
+        run: python C:\b\serpents\build\windows\build.py prepare ${{ !inputs.optimize && 'fast' || '' }}
+      - name: Generate code
+        run: python C:\b\serpents\build\windows\build.py codegen
+      - name: Compile our own files
+        run: python C:\b\serpents\build\windows\build.py own
+      - uses: actions/upload-artifact@v4
+        with: { name: own, path: 'C:\b\build\own.log', retention-days: 7 }
+      - name: Pack
+        run: python C:\b\serpents\build\windows\build.py pack ${{ github.workspace }}\tree
+      - uses: ./serpents/.github/actions/save-tree
+        with: { name: prepared }
+
+  compile:
+    needs: prepare
+    runs-on: windows-2022
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: serpents }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Set up the machine
+        run: serpents/build/windows/setup.ps1
+      - uses: ./serpents/.github/actions/load-tree
+        with: { name: prepared }
+      - name: Unpack
+        run: python C:\b\serpents\build\windows\build.py unpack ${{ github.workspace }}\tree
+      - name: Compile part ${{ matrix.part }}
+        run: python C:\b\serpents\build\windows\build.py shard 16 ${{ matrix.part }}
+      - name: Show compile errors
+        run: if ((Get-Item C:\b\build\errors.txt).Length) { echo "::warning::compile errors in this part"; Get-Content C:\b\build\errors.txt }
+      - uses: actions/upload-artifact@v4
+        with: { name: 'part-${{ matrix.part }}', path: 'C:\b\build\part', compression-level: 0, retention-days: 2 }
+
+  finish:
+    needs: [prepare, compile]
+    if: ${{ !cancelled() && (inputs.reuse != '' || needs.prepare.result == 'success') }}
+    runs-on: windows-2022
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: serpents }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Set up the machine
+        run: serpents/build/windows/setup.ps1
+      - uses: ./serpents/.github/actions/load-tree
+        with: { name: "${{ inputs.reuse == '' && 'prepared' || 'state' }}", run: '${{ inputs.reuse }}' }
+      - name: Unpack
+        run: python C:\b\serpents\build\windows\build.py unpack ${{ github.workspace }}\tree
+      - uses: actions/download-artifact@v4
+        if: inputs.reuse == ''
+        with: { pattern: 'part-*', path: parts }
+      - name: Join the parts
+        if: inputs.reuse == ''
+        run: python C:\b\serpents\build\windows\build.py merge ${{ github.workspace }}\parts
+      - name: Apply the current changes
+        if: inputs.reuse != ''
+        run: python C:\b\serpents\build\windows\build.py update; python C:\b\serpents\build\windows\build.py own
+      - uses: actions/upload-artifact@v4
+        if: inputs.reuse != ''
+        with: { name: own, path: 'C:\b\build\own.log', retention-days: 7 }
+      - name: Compile what is left and link
+        run: python C:\b\serpents\build\windows\build.py link
+      - name: Save the state for the next build
+        run: python C:\b\serpents\build\windows\build.py pack ${{ github.workspace }}\tree
+      - uses: ./serpents/.github/actions/save-tree
+        with: { name: state, days: '14' }
+      - name: Show errors
+        run: Get-Content C:\b\build\errors.txt; if ((Get-Content C:\b\build\link.status) -ne '0') { exit 1 }
+      - name: Collect the browser
+        run: python C:\b\serpents\build\windows\build.py collect ${{ github.workspace }}\browser
+      - uses: actions/upload-artifact@v4
+        with: { name: browser-windows, path: browser, compression-level: 0, retention-days: 30 }

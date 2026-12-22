@@ -1,8 +1,16 @@
 diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_browser_main.cc
-index 34607f29dfacdc941786c9186a408b8e9157b491..ee27b03e978c0cbbbb49d44fb3e1ca92f81e340e 100644
+index 34607f29dfacdc941786c9186a408b8e9157b491..c41abdf9941870b3d02d0ce66eb7b092528bab6b 100644
 --- a/chrome/browser/chrome_browser_main.cc
 +++ b/chrome/browser/chrome_browser_main.cc
-@@ -1363,7 +1363,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
+@@ -77,6 +77,7 @@
+ #include "chrome/browser/ui/color/chrome_color_mixers.h"
+ #include "chrome/browser/ui/javascript_dialogs/chrome_javascript_app_modal_dialog_view_factory.h"
+ #include "chrome/browser/ui/profiles/profile_error_dialog.h"
++#include "chrome/browser/ui/serpents_look.h"
+ #include "chrome/browser/ui/startup/bad_flags_prompt.h"
+ #include "chrome/browser/ui/webui/chrome_untrusted_web_ui_configs.h"
+ #include "chrome/browser/ui/webui/chrome_web_ui_configs.h"
+@@ -1363,7 +1364,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
    if (first_run::IsChromeFirstRun()) {
      if (!base::CommandLine::ForCurrentProcess()->HasSwitch(switches::kApp) &&
          !base::CommandLine::ForCurrentProcess()->HasSwitch(switches::kAppId)) {
@@ -10,6 +18,17 @@ index 34607f29dfacdc941786c9186a408b8e9157b491..ee27b03e978c0cbbbb49d44fb3e1ca92
        browser_creator_->AddFirstRunTabs(master_prefs_->new_tabs);
      }
    }
+@@ -1562,6 +1562,10 @@ int ChromeBrowserMainParts::PreMainMessageLoopRun() {
+ void ChromeBrowserMainParts::PreProfileInit() {
+   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreProfileInit");
+ 
++#if !BUILDFLAG(IS_ANDROID)
++  serpents::LoadLook(browser_process_->local_state());
++#endif
++
+   media::AudioManager::SetGlobalAppName(
+       l10n_util::GetStringUTF8(IDS_SHORT_PRODUCT_NAME));
+ 
 diff --git a/chrome/browser/extensions/BUILD.gn b/chrome/browser/extensions/BUILD.gn
 index bd2a07c23d32c101ba6af616c107bf57c7bd78fe..1142a535c873581f5afbc5e2d2dd0a6c0950e466 100644
 --- a/chrome/browser/extensions/BUILD.gn
@@ -88,6 +107,28 @@ index bde1be53e4cc246c55c7a036ad6c84edb520fe0a..50526dbd89d9ef1d6751b07000f298e0
    std::wstring host_name_wide = base::UTF8ToWide(host_name);
  
    // If permitted, look in HKEY_CURRENT_USER first. If the manifest isn't found
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+index 230d71406b8a52ae8ea8e834a9e17148c30c1e66..4b86e07fc9446ea3cd62b136eb1815128536bfb1 100644
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -33,6 +33,7 @@
+ #include "chrome/browser/ssl/generated_https_first_mode_pref.h"
+ #include "chrome/browser/ui/omnibox/omnibox_everywhere/omnibox_everywhere_prefs.h"
+ #include "chrome/browser/ui/safety_hub/safety_hub_prefs.h"
++#include "chrome/browser/ui/serpents_look.h"
+ #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
+ #include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
+ #include "chrome/common/extensions/api/settings_private.h"
+@@ -283,6 +284,9 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[::prefs::kSidePanelAlignmentOverrides] =
+       settings_api::PrefType::kDictionary;
++  (*s_allowlist)[serpents::kShadePref] = settings_api::PrefType::kNumber;
++  (*s_allowlist)[serpents::kAccentPref] = settings_api::PrefType::kString;
++  (*s_allowlist)[serpents::kCompactPref] = settings_api::PrefType::kBoolean;
+   (*s_allowlist)[::prefs::kVerticalTabsEnabled] =
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[::prefs::kVerticalTabsExpandOnHoverEnabled] =
 diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/extensions/component_loader.cc
 index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..9065561cbc4d569e710da8ada1a173c5e5ee39ac 100644
 --- a/chrome/browser/extensions/component_loader.cc
@@ -111,10 +152,10 @@ index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..9065561cbc4d569e710da8ada1a173c5
      AddChromeApp();
 diff --git a/chrome/browser/extensions/serpents_extension.h b/chrome/browser/extensions/serpents_extension.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..1df046b936e3ccd413164b01feecb118407f4b42
+index 0000000000000000000000000000000000000000..5921883c56b63816738651529d99913ff1c6c1fa
 --- /dev/null
 +++ b/chrome/browser/extensions/serpents_extension.h
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,72 @@
 +// Serpents Browser
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -165,9 +206,17 @@ index 0000000000000000000000000000000000000000..1df046b936e3ccd413164b01feecb118
 +  "options_page": "settings.html",
 +  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
 +  "permissions": [
-+    "alarms", "bookmarks", "declarativeNetRequest",
-+    "declarativeNetRequestFeedback", "favicon", "history", "nativeMessaging",
-+    "search", "storage", "tabs", "topSites"
++    "alarms", "contextMenus", "declarativeNetRequest",
++    "declarativeNetRequestFeedback", "favicon", "history", "management",
++    "nativeMessaging", "search", "settingsPrivate", "storage", "tabs",
++    "unlimitedStorage"
++  ],
++  "content_scripts": [
++    {
++      "matches": ["https://chromewebstore.google.com/*"],
++      "js": ["webstore.js"],
++      "run_at": "document_idle"
++    }
 +  ],
 +  "declarative_net_request": {
 +    "rule_resources": [
@@ -179,3 +228,28 @@ index 0000000000000000000000000000000000000000..1df046b936e3ccd413164b01feecb118
 +}  // namespace serpents
 +
 +#endif  // CHROME_BROWSER_EXTENSIONS_SERPENTS_EXTENSION_H_
+diff --git a/chrome/browser/ui/views/new_tab_footer/footer_controller.cc b/chrome/browser/ui/views/new_tab_footer/footer_controller.cc
+index 7b33ea502d408a80c1bd520a83ec27eb9e299a2e..0f2e8d9bfb25c777bc6fd405f3aa635e05fb39c0 100644
+--- a/chrome/browser/ui/views/new_tab_footer/footer_controller.cc
++++ b/chrome/browser/ui/views/new_tab_footer/footer_controller.cc
+@@ -8,6 +8,7 @@
+ #include "base/time/time.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/enterprise/util/managed_browser_utils.h"
++#include "chrome/browser/extensions/serpents_extension.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/views/frame/contents_container_view.h"
+ #include "chrome/browser/ui/views/frame/contents_web_view.h"
+@@ -218,6 +219,12 @@ bool NewTabFooterController::ContentsViewFooterCotroller::
+     return false;
+   }
+ 
++  // The footer names the extension that replaced the new tab page. Serpents
++  // Browser's own page is not a replacement.
++  if (url.host() == serpents::kExtensionId) {
++    return false;
++  }
++
+   return ntp_footer::IsExtensionNtp(url, owner_->profile_) &&
+          owner_->profile_->GetPrefs()->GetBoolean(
+              prefs::kNTPFooterExtensionAttributionEnabled) &&

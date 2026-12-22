@@ -135,10 +135,10 @@ index 87b2cca2a37cf11275148f49e8cde0125aaeb566..4ae4987604fdcd2d6ffdb0c27a33c703
    // the required top padding.
 diff --git a/chrome/browser/ui/views/frame/serpents_sidebar.cc b/chrome/browser/ui/views/frame/serpents_sidebar.cc
 new file mode 100644
-index 0000000000000000000000000000000000000000..4f630a028a3c5fcb4007d64f98adec05230268e2
+index 0000000000000000000000000000000000000000..cafc507c1ce85aa56d085fa31f366f83862f9e4b
 --- /dev/null
 +++ b/chrome/browser/ui/views/frame/serpents_sidebar.cc
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,148 @@
 +// Serpents Browser
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -156,17 +156,21 @@ index 0000000000000000000000000000000000000000..4f630a028a3c5fcb4007d64f98adec05
 +#include "base/strings/utf_string_conversions.h"
 +#include "base/task/sequenced_task_runner.h"
 +#include "base/time/time.h"
++#include "chrome/browser/browser_process.h"
 +#include "chrome/browser/extensions/extension_view_host.h"
 +#include "chrome/browser/extensions/extension_view_host_factory.h"
 +#include "chrome/browser/extensions/serpents_extension.h"
 +#include "chrome/browser/profiles/profile.h"
 +#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 +#include "chrome/browser/ui/color/chrome_color_id.h"
++#include "chrome/browser/ui/serpents_look.h"
 +#include "chrome/browser/ui/views/extensions/extension_view_views.h"
++#include "components/prefs/pref_service.h"
 +#include "content/public/browser/web_contents.h"
 +#include "extensions/common/extension.h"
 +#include "third_party/skia/include/core/SkColor.h"
 +#include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/native_theme/native_theme.h"
 +#include "ui/views/background.h"
 +#include "ui/views/layout/fill_layout.h"
 +
@@ -176,12 +180,24 @@ index 0000000000000000000000000000000000000000..4f630a028a3c5fcb4007d64f98adec05
 +constexpr int kMaxWidth = 320;
 +constexpr std::string_view kWidthPrefix = "width:";
 +
++// With several windows open, the first one to notice a change recolors all of
++// them, and the others find nothing left to do.
++void UpdateLook() {
++  if (serpents::LoadLook(g_browser_process->local_state())) {
++    ui::NativeTheme::GetInstanceForNativeUi()->NotifyOnNativeThemeUpdated();
++  }
++}
++
 +}  // namespace
 +
 +SerpentsSidebar::SerpentsSidebar(BrowserWindowInterface* browser)
 +    : browser_(browser), width_(kDefaultWidth) {
 +  SetLayoutManager(std::make_unique<views::FillLayout>());
 +  SetBackground(views::CreateSolidBackground(kColorToolbar));
++  look_registrar_.Init(g_browser_process->local_state());
++  look_registrar_.Add(serpents::kShadePref, base::BindRepeating(&UpdateLook));
++  look_registrar_.Add(serpents::kAccentPref, base::BindRepeating(&UpdateLook));
++
 +  auto* const registry =
 +      extensions::ExtensionRegistry::Get(browser_->GetProfile());
 +  registry_observation_.Observe(registry);
@@ -273,10 +289,10 @@ index 0000000000000000000000000000000000000000..4f630a028a3c5fcb4007d64f98adec05
 +END_METADATA
 diff --git a/chrome/browser/ui/views/frame/serpents_sidebar.h b/chrome/browser/ui/views/frame/serpents_sidebar.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..c45a43f114c75b86c80af8c12bdad465d553e4d5
+index 0000000000000000000000000000000000000000..a687044abdb40d057ee96efcb32ac815cf4f85a5
 --- /dev/null
 +++ b/chrome/browser/ui/views/frame/serpents_sidebar.h
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,77 @@
 +// Serpents Browser
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -290,6 +306,7 @@ index 0000000000000000000000000000000000000000..c45a43f114c75b86c80af8c12bdad465
 +#include "base/memory/weak_ptr.h"
 +#include "base/process/kill.h"
 +#include "base/scoped_observation.h"
++#include "components/prefs/pref_change_registrar.h"
 +#include "content/public/browser/web_contents_observer.h"
 +#include "extensions/browser/extension_registry.h"
 +#include "extensions/browser/extension_registry_observer.h"
@@ -347,6 +364,8 @@ index 0000000000000000000000000000000000000000..c45a43f114c75b86c80af8c12bdad465
 +  base::ScopedObservation<extensions::ExtensionRegistry,
 +                          extensions::ExtensionRegistryObserver>
 +      registry_observation_{this};
++  // Recolors the windows when the theme or accent changes.
++  PrefChangeRegistrar look_registrar_;
 +  base::WeakPtrFactory<SerpentsSidebar> weak_factory_{this};
 +};
 +

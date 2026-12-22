@@ -3,4 +3,5 @@ serpents/sidebar.patch
 serpents/pages.patch
 serpents/branding.patch
 serpents/defaults.patch
+serpents/extensions.patch
 serpents/search.patch

@@ -1,0 +1,42 @@
+name: Save the source tree
+description: Uploads the pieces made by "build.py pack" from the folder "tree" of the workspace
+inputs:
+  name:
+    description: Name of the tree. Each piece gets a number behind it.
+    required: true
+  days:
+    description: How long to keep it
+    default: '3'
+runs:
+  using: composite
+  steps:
+    - if: hashFiles('tree/0/piece') != ''
+      uses: actions/upload-artifact@v4
+      with: { name: '${{ inputs.name }}-0', path: tree/0/piece, compression-level: 0, retention-days: '${{ inputs.days }}' }
+    - if: hashFiles('tree/1/piece') != ''
+      uses: actions/upload-artifact@v4
+      with: { name: '${{ inputs.name }}-1', path: tree/1/piece, compression-level: 0, retention-days: '${{ inputs.days }}' }
+    - if: hashFiles('tree/2/piece') != ''
+      uses: actions/upload-artifact@v4
+      with: { name: '${{ inputs.name }}-2', path: tree/2/piece, compression-level: 0, retention-days: '${{ inputs.days }}' }
+    - if: hashFiles('tree/3/piece') != ''
+      uses: actions/upload-artifact@v4
+      with: { name: '${{ inputs.name }}-3', path: tree/3/piece, compression-level: 0, retention-days: '${{ inputs.days }}' }
+    - if: hashFiles('tree/4/piece') != ''
+      uses: actions/upload-artifact@v4
+      with: { name: '${{ inputs.name }}-4', path: tree/4/piece, compression-level: 0, retention-days: '${{ inputs.days }}' }
+    - if: hashFiles('tree/5/piece') != ''
+      uses: actions/upload-artifact@v4
+      with: { name: '${{ inputs.name }}-5', path: tree/5/piece, compression-level: 0, retention-days: '${{ inputs.days }}' }
+    - if: hashFiles('tree/6/piece') != ''
+      uses: actions/upload-artifact@v4
+      with: { name: '${{ inputs.name }}-6', path: tree/6/piece, compression-level: 0, retention-days: '${{ inputs.days }}' }
+    - if: hashFiles('tree/7/piece') != ''
+      uses: actions/upload-artifact@v4
+      with: { name: '${{ inputs.name }}-7', path: tree/7/piece, compression-level: 0, retention-days: '${{ inputs.days }}' }
+    - if: hashFiles('tree/8/piece') != ''
+      uses: actions/upload-artifact@v4
+      with: { name: '${{ inputs.name }}-8', path: tree/8/piece, compression-level: 0, retention-days: '${{ inputs.days }}' }
+    - if: hashFiles('tree/9/piece') != ''
+      uses: actions/upload-artifact@v4
+      with: { name: '${{ inputs.name }}-9', path: tree/9/piece, compression-level: 0, retention-days: '${{ inputs.days }}' }
