@@ -12,7 +12,7 @@ before(async () => {
 after(() => app?.stop())
 
 test('starts with the new tab page and the side strip', { skip: process.env.SERPENTS_STOCK }, async () => {
-  const addresses = (await app.browser.pages()).map((page) => page.url())
+  const addresses = (await app.browser.pages()).map((page) => page.url()).filter((url) => !url.endsWith('/sidebar.html'))
   assert.equal(addresses.length, 1, addresses.join(' '))
   assert.match(addresses[0], /newtab/)
   await until(() => app.browser.targets().some((target) => target.url().endsWith('/sidebar.html')), 'the side strip')

@@ -93,31 +93,59 @@ def installer_picture():
     return canvas
 
 
-def vector_icon(canvas, path):
-    """Chromium's own drawing format, used for small icons in the toolbar."""
+def head_shape(canvas):
+    """The cobra head in the middle of a square: a list of (command, numbers)."""
     text = (LOGOS / 'head.svg').read_text()
     width, height = map(float, re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', text).groups())
     margin = canvas / 16
     scale = (canvas - 2 * margin) / max(width, height)
     dx, dy = (canvas - width * scale) / 2, (canvas - height * scale) / 2
-    number = lambda v: f'{v:.2f}'.rstrip('0').rstrip('.') or '0'
-    suffix = lambda s: s + 'f' if '.' in s else s
-    lines = ['// Serpents Browser', '// The cobra head, made by build/make_icons.py.', '',
-             f'CANVAS_DIMENSIONS, {canvas},']
-    names = {'M': 'MOVE_TO', 'L': 'LINE_TO', 'C': 'CUBIC_TO', 'Z': 'CLOSE'}
+    shape = []
     for command, rest in re.findall(r'([MLCZz])([^MLCZz]*)', re.search(r' d="([^"]+)"', text).group(1)):
         values = [float(v) for v in re.findall(r'-?[\d.]+', rest)]
         step = {'M': 2, 'L': 2, 'C': 6}.get(command.upper())
         if step is None:
-            lines.append('CLOSE,')
+            shape.append(('Z', []))
             continue
         for i in range(0, len(values), step):
-            points = [suffix(number(v * scale + (dx if k % 2 == 0 else dy)))
-                      for k, v in enumerate(values[i:i + step])]
-            lines.append(f'{names[command.upper()]}, ' + ', '.join(points) + ',')
+            shape.append((command.upper(), [f'{v * scale + (dx if k % 2 == 0 else dy):.2f}'.rstrip('0').rstrip('.') or '0'
+                                            for k, v in enumerate(values[i:i + step])]))
+    return shape
+
+
+def vector_icon(canvas, path):
+    """Chromium's own drawing format, used for small icons in the toolbar."""
+    names = {'M': 'MOVE_TO', 'L': 'LINE_TO', 'C': 'CUBIC_TO', 'Z': 'CLOSE'}
+    lines = ['// Serpents Browser', '// The cobra head, made by build/make_icons.py.', '',
+             f'CANVAS_DIMENSIONS, {canvas},']
+    for command, numbers in head_shape(canvas):
+        lines.append(', '.join([names[command]] + [n + 'f' if '.' in n else n for n in numbers]) + ',')
     lines[-1] = lines[-1].rstrip(',')
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('\n'.join(lines) + '\n')
+
+
+def head_path(canvas):
+    """The same as the text of an SVG path."""
+    return ''.join(command + ' '.join(numbers) for command, numbers in head_shape(canvas))
+
+
+def grey(path):
+    """Chromium's own small page icons are blue: keeps the shape, in light grey."""
+    shape = Image.open(path).convert('RGBA').getchannel('A')
+    image = Image.new('RGBA', shape.size, (200, 200, 200, 0))
+    image.putalpha(shape)
+    save(image, path)
+
+
+def banner(size, color):
+    """Cobra and name next to each other, as on chrome://version."""
+    canvas = Image.new('RGBA', size)
+    head = svg('head.svg', round(size[1] * 0.8), color)
+    word = svg('wordmark-plain.svg', round(size[1] * 0.62), color)
+    canvas.alpha_composite(head, (0, (size[1] - head.height) // 2))
+    canvas.alpha_composite(word, (round(head.width + size[1] * 0.25), (size[1] - word.height) // 2))
+    return canvas
 
 
 def main():
@@ -151,10 +179,30 @@ def main():
             f'<path transform="translate({128 - width * scale / 2:.2f} {133 - height * scale / 2:.2f}) scale({scale:.5f})" d="{head}" fill="#fff"/></svg>\n')
     (THEME / 'chromium' / 'product_logo.svg').write_text(logo)
 
-    icons = ROOT / 'overlay' / 'components' / 'vector_icons' / 'chromium'
-    vector_icon(24, icons / 'product.icon')
-    vector_icon(16, icons / 'product_refresh.icon')
-    vector_icon(16, ROOT / 'overlay' / 'chrome' / 'app' / 'vector_icons' / 'chrome_product.icon')
+    for size, name in (
+            (24, 'components/vector_icons/chromium/product.icon'),
+            (16, 'components/vector_icons/chromium/product_refresh.icon'),
+            (16, 'chrome/app/vector_icons/chrome_product.icon'),
+            (24, 'components/omnibox/browser/vector_icons/chrome_product.icon'),
+            (15, 'components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon'),
+            (32, 'components/omnibox/browser/vector_icons/product_old.icon'),
+            (24, 'ui/message_center/vector_icons/chrome_product.icon'),
+            (96, 'ui/message_center/vector_icons/product_old.icon')):
+        vector_icon(size, ROOT / 'overlay' / name)
+
+    # Chromium's own pages: logo in the header, in the menu and on chrome://version.
+    drawing = '<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="{}" d="{}"/></svg>\n'
+    images = ROOT / 'overlay' / 'ui' / 'webui' / 'resources' / 'images'
+    images.mkdir(parents=True, exist_ok=True)
+    (images / 'chrome_logo_dark.svg').write_text(drawing.format('#fff', head_path(24)))
+    for percent, factor in ((100, 1), (200, 2)):
+        folder = ROOT / 'overlay' / 'components' / 'resources' / f'default_{percent}_percent' / 'chromium'
+        save(banner((171 * factor, 32 * factor), '#1B1B1B'), folder / 'product_logo.png')
+        save(banner((171 * factor, 32 * factor), '#FFFFFF'), folder / 'product_logo_white.png')
+        save(square(16 * factor), folder / 'favicon_product.png')
+    for path in sorted((ROOT / 'overlay').rglob('favicon_*.png')):
+        if path.name != 'favicon_product.png':
+            grey(path)
 
     ico([square(s) for s in SIZES], ROOT / 'installer' / 'installer.ico')
     save(installer_picture(), ROOT / 'installer' / 'installer.png')

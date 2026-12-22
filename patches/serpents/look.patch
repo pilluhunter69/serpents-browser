@@ -1,3 +1,65 @@
+diff --git a/chrome/browser/resources/bookmarks/folder_node.css b/chrome/browser/resources/bookmarks/folder_node.css
+index c55c5dc4dc1b5f2a3c1e2cd5c4f6272e569dcce0..63f8b9176edcb39af8928162aee48ed0d8e1eaa0 100644
+--- a/chrome/browser/resources/bookmarks/folder_node.css
++++ b/chrome/browser/resources/bookmarks/folder_node.css
+@@ -110,13 +110,13 @@
+ @media (prefers-color-scheme: dark) {
+   .cr-nav-menu-item[selected] #arrow,
+   .cr-nav-menu-item.drag-on #arrow {
+-    --cr-icon-button-fill-color: black;
++    --cr-icon-button-fill-color: white;
+   }
+ 
+   .cr-nav-menu-item.drag-on {
+-    --iron-icon-fill-color: black;
+-    background: var(--google-blue-300);
+-    color: var(--google-grey-900);
++    --iron-icon-fill-color: white;
++    background: var(--google-grey-800);
++    color: white;
+   }
+ }
+ 
+diff --git a/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.css b/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.css
+index 9c5ca7a283cba779fc1aa1b3346f6eceeaccd340..5abfbe9a3c735ab7419e8d224cb549c48851de0d 100644
+--- a/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.css
++++ b/chrome/browser/resources/new_tab_page_incognito_guest/incognito_tab.css
+@@ -15,7 +15,7 @@ body {
+ /** Typography -------------------------------------------------------------- */
+ 
+ .content {
+-  color: rgb(232, 234, 237);  /* --google-grey-200 */
++  color: rgb(200, 200, 200);
+   font-size: calc(100% - 2px);
+   line-height: calc(100% + 6px);
+   min-width: 240px;
+@@ -96,7 +96,7 @@ em {
+ 
+ #cookie-controls {
+   align-items: center;
+-  background-color: rgb(40, 40, 40); /* var(--neutral-container) */
++  background-color: rgb(21, 21, 21);
+   border-radius: 4px;
+   box-sizing: border-box;
+   display: flex;
+@@ -119,7 +119,7 @@ em {
+ }
+ 
+ #cookie-controls-header svg {
+-  fill: rgba(234, 240, 249, 1);
++  fill: rgb(200, 200, 200);
+   height: 20px;
+   margin-right: 8px;
+   vertical-align: top;
+@@ -133,7 +133,7 @@ em {
+ 
+ .learn-more-button,
+ #cookie-controls-description a {
+-  color: rgb(138, 180, 248);
++  color: rgb(208, 208, 208);
+ }
+ 
+ /** Layout ------------------------------------------------------------------ */
 diff --git a/chrome/browser/themes/theme_service.cc b/chrome/browser/themes/theme_service.cc
 index 8f563d16be76f7339b7f5694379b6b676e93e331..8543e24a187c4cf7a965e02dc17f2c8cce92e6f3 100644
 --- a/chrome/browser/themes/theme_service.cc
@@ -57,7 +119,7 @@ index 42a5109c0a95d60018437ca11c427af01671e14b..a64db2414a5a12e744b8ee6d35eba49a
  
  #if !BUILDFLAG(IS_ANDROID)
 diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/color/chrome_color_mixers.cc
-index 721cb586c20bdd4c7ab8a0d6f0d51e9041b486e5..dc41183e04802d48dcb48a25753650db8b88a206 100644
+index 721cb586c20bdd4c7ab8a0d6f0d51e9041b486e5..f7cddfe35bdea89f23cf54a0e32a24a97e6b3920 100644
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
 +++ b/chrome/browser/ui/color/chrome_color_mixers.cc
 @@ -9,6 +9,7 @@
@@ -81,7 +143,7 @@ index 721cb586c20bdd4c7ab8a0d6f0d51e9041b486e5..dc41183e04802d48dcb48a25753650db
  
  namespace {
  
-@@ -43,6 +49,28 @@ bool ChromeColorProviderUtilsCallbacks::ColorIdToCSSColorId(
+@@ -43,6 +49,30 @@ bool ChromeColorProviderUtilsCallbacks::ColorIdToCSSColorId(
    return false;
  }
  
@@ -89,14 +151,16 @@ index 721cb586c20bdd4c7ab8a0d6f0d51e9041b486e5..dc41183e04802d48dcb48a25753650db
 +// tabs and the address bar float on one surface. Skipped when the user picked
 +// a colour or a theme of their own, in incognito windows (which keep a lighter
 +// toolbar so they are easy to tell apart) and in high contrast modes.
++// `key.user_color` can also be the system's accent colour, which is not in use
++// unless `key.user_color_source` says so.
 +void AddSerpentsColorMixer(ui::ColorProvider* provider,
 +                           const ui::ColorProviderKey& key) {
 +  if (key.color_mode != ui::ColorProviderKey::ColorMode::kDark ||
 +      key.contrast_mode != ui::ColorProviderKey::ContrastMode::kNormal ||
 +      key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone ||
-+      key.user_color_source ==
-+          ui::ColorProviderKey::UserColorSource::kGrayscale ||
-+      key.user_color.has_value() || key.custom_theme) {
++      key.user_color_source !=
++          ui::ColorProviderKey::UserColorSource::kBaseline ||
++      key.custom_theme) {
 +    return;
 +  }
 +  ui::ColorMixer& mixer = provider->AddMixer();
@@ -110,7 +174,7 @@ index 721cb586c20bdd4c7ab8a0d6f0d51e9041b486e5..dc41183e04802d48dcb48a25753650db
  }  // namespace
  
  void AddChromeColorMixers(ui::ColorProvider* provider,
-@@ -65,6 +93,7 @@ void AddChromeColorMixers(ui::ColorProvider* provider,
+@@ -65,6 +95,7 @@ void AddChromeColorMixers(ui::ColorProvider* provider,
  
    // Must be the last one in order to override other mixer colors.
    AddNativeChromeColorMixer(provider, key);
@@ -696,6 +760,161 @@ index be2907861d483b48576a7c7e87f8c9cc59840afc..617031d91bce23280a119c9bb55526a0
    // AppMenuIconController::Delegate:
    void UpdateTypeAndSeverity(
        AppMenuIconController::TypeAndSeverity type_and_severity) override;
+diff --git a/components/security_interstitials/core/browser/resources/interstitial_ssl.css b/components/security_interstitials/core/browser/resources/interstitial_ssl.css
+index 9faae51879702ed077d5afd09d6f3cc57e843257..e2696a4c167227b20be91101feaef83c90de6f77 100644
+--- a/components/security_interstitials/core/browser/resources/interstitial_ssl.css
++++ b/components/security_interstitials/core/browser/resources/interstitial_ssl.css
+@@ -23,8 +23,8 @@
+ 
+ @media (prefers-color-scheme: dark) {
+   .ssl-enhanced-protection-message {
+-    background-color: rgb(32, 33, 36); /* google-gray-900 */
+-    border: 1px solid rgb(95, 99, 104); /* google-gray-700 */
++    background-color: rgb(11, 11, 11); /* google-gray-900 */
++    border: 1px solid rgb(90, 90, 90); /* google-gray-700 */
+   }
+ }
+ 
+@@ -38,6 +38,6 @@
+ 
+ @media (prefers-color-scheme: dark) {
+   .ssl-enhanced-protection-message a:link {
+-    color: rgb(138, 180, 248); /* google-blue-300 */
++    color: rgb(208, 208, 208); /* google-blue-300 */
+   }
+ }
+diff --git a/components/security_interstitials/core/common/resources/interstitial_core.css b/components/security_interstitials/core/common/resources/interstitial_core.css
+index 29af336800ecc799d67a34183364201975e75024..e516a561bc1b4c5c1ee9928d9645044c3e636648 100644
+--- a/components/security_interstitials/core/common/resources/interstitial_core.css
++++ b/components/security_interstitials/core/common/resources/interstitial_core.css
+@@ -9,19 +9,19 @@ a {
+ body {
+   --background-color: #fff;
+   --error-code-color: var(--google-gray-700);
+-  --google-blue-50: rgb(232, 240, 254);
+-  --google-blue-100: rgb(210, 227, 252);
+-  --google-blue-300: rgb(138, 180, 248);
+-  --google-blue-600: rgb(26, 115, 232);
+-  --google-blue-700: rgb(25, 103, 210);
+-  --google-gray-100: rgb(241, 243, 244);
+-  --google-gray-300: rgb(218, 220, 224);
+-  --google-gray-500: rgb(154, 160, 166);
+-  --google-gray-50: rgb(248, 249, 250);
+-  --google-gray-600: rgb(128, 134, 139);
+-  --google-gray-700: rgb(95, 99, 104);
+-  --google-gray-800: rgb(60, 64, 67);
+-  --google-gray-900: rgb(32, 33, 36);
++  --google-blue-50: rgb(242, 242, 242);
++  --google-blue-100: rgb(228, 228, 228);
++  --google-blue-300: rgb(208, 208, 208);
++  --google-blue-600: rgb(90, 90, 90);
++  --google-blue-700: rgb(74, 74, 74);
++  --google-gray-100: rgb(242, 242, 242);
++  --google-gray-300: rgb(218, 218, 218);
++  --google-gray-500: rgb(160, 160, 160);
++  --google-gray-50: rgb(248, 248, 248);
++  --google-gray-600: rgb(128, 128, 128);
++  --google-gray-700: rgb(90, 90, 90);
++  --google-gray-800: rgb(42, 42, 42);
++  --google-gray-900: rgb(11, 11, 11);
+   --heading-color: var(--google-gray-900);
+   --link-color: rgb(88, 88, 88);
+   --primary-button-fill-color-active: var(--google-blue-700);
+@@ -67,15 +67,15 @@ html {
+   body {
+     --background-color: var(--google-gray-900);
+     --error-code-color: var(--google-gray-500);
+-    --heading-color: var(--google-gray-500);
++    --heading-color: var(--google-gray-100);
+     --link-color: var(--google-blue-300);
+-    --primary-button-fill-color-active: rgb(129, 162, 208);
+-    --primary-button-fill-color: var(--google-blue-300);
++    --primary-button-fill-color-active: rgb(140, 140, 140);
++    --primary-button-fill-color: rgb(168, 168, 168);
+     --primary-button-text-color: var(--google-gray-900);
+     --quiet-background-color: var(--background-color);
+     --secondary-button-border-color: var(--google-gray-700);
+     --secondary-button-fill-color: var(--google-gray-900);
+-    --secondary-button-hover-fill-color: rgb(48, 51, 57);
++    --secondary-button-hover-fill-color: rgb(35, 35, 35);
+     --secondary-button-text-color: var(--google-blue-300);
+     --small-link-color: var(--google-blue-300);
+     --text-color: var(--google-gray-500);
+diff --git a/components/webui/flags/resources/app.css b/components/webui/flags/resources/app.css
+index 1e42b9bb58eff585b8da61fc36a882f759fad49e..7d9897080572ec17927ffaa4175e4ad3db2a1187 100644
+--- a/components/webui/flags/resources/app.css
++++ b/components/webui/flags/resources/app.css
+@@ -18,24 +18,24 @@
+   --ease-in-out: cubic-bezier(0.4, 0.0, 0.2, 1);
+   --shadow-color: rgba(0, 0, 0, 0.1);
+ 
+-  --google-blue-300-rgb: 138, 180, 248;
++  --google-blue-300-rgb: 208, 208, 208;
+   --google-blue-300: rgb(var(--google-blue-300-rgb));
+-  --google-blue-400: rgb(102, 157, 246);
+-  --google-blue-500-rgb: 66, 133, 244;
++  --google-blue-400: rgb(160, 160, 160);
++  --google-blue-500-rgb: 120, 120, 120;
+   --google-blue-500: rgb(var(--google-blue-500-rgb));
+-  --google-blue-600-rgb: 26, 115, 232;
++  --google-blue-600-rgb: 90, 90, 90;
+   --google-blue-600: rgb(var(--google-blue-600-rgb));
+-  --google-blue-700: rgb(25, 103, 210);
+-  --google-grey-100: rgb(241, 243, 244);
+-  --google-grey-200-rgb: 232, 234, 237;
++  --google-blue-700: rgb(74, 74, 74);
++  --google-grey-100: rgb(242, 242, 242);
++  --google-grey-200-rgb: 232, 232, 232;
+   --google-grey-200: rgb(var(--google-grey-200-rgb));
+-  --google-grey-300: rgb(218, 220, 224);
+-  --google-grey-500: rgb(154, 160, 166);
+-  --google-grey-700: rgb(95, 99, 104);
+-  --google-grey-900-rgb: 32, 33, 36;
++  --google-grey-300: rgb(218, 218, 218);
++  --google-grey-500: rgb(160, 160, 160);
++  --google-grey-700: rgb(90, 90, 90);
++  --google-grey-900-rgb: 11, 11, 11;
+   --google-grey-900: rgb(var(--google-grey-900-rgb));
+   /* --google-grey-900 + 4% white blended together. */
+-  --google-grey-900-white-4-percent: #292a2d;
++  --google-grey-900-white-4-percent: #151515;
+   --google-red-300: rgb(242, 139, 130);
+   --google-red-700: rgb(197, 34, 31);
+ 
+@@ -44,7 +44,7 @@
+   --secondary-color: var(--google-grey-700);
+   --warning-color: var(--google-red-700);
+ 
+-  --focus-shadow-color: rgb(11, 87, 208);
++  --focus-shadow-color: rgb(58, 58, 58);
+   --input-background: var(--google-grey-100);
+   --link-color: var(--google-blue-700);
+   --separator-color: rgba(0, 0, 0, .06);
+@@ -60,7 +60,7 @@
+     --secondary-color: var(--google-grey-500);
+     --warning-color: var(--google-red-300);
+ 
+-    --focus-shadow-color: rgb(168, 199, 250);
++    --focus-shadow-color: rgb(168, 168, 168);
+     --input-background: rgba(0, 0, 0, .3);
+     --link-color: var(--google-blue-300);
+     --separator-color: rgba(255, 255, 255, .1);
+diff --git a/components/webui/version/resources/about_version.css b/components/webui/version/resources/about_version.css
+index 5b7c6b03bf496988401e0b0d961f5beed5067563..a3ce78ac571ca249277d1dcc8cd40d307b5b42b0 100644
+--- a/components/webui/version/resources/about_version.css
++++ b/components/webui/version/resources/about_version.css
+@@ -3,9 +3,9 @@
+  * found in the LICENSE file. */
+ 
+ html {
+-  --google-grey-200-rgb: 232, 234, 237;
++  --google-grey-200-rgb: 232, 232, 232;
+   --google-grey-200: rgb(var(--google-grey-200-rgb));
+-  --google-grey-900-rgb: 32, 33, 36;
++  --google-grey-900-rgb: 11, 11, 11;
+   --google-grey-900: rgb(var(--google-grey-900-rgb));
+   --primary-color: var(--google-grey-900);
+   --active-background-color: rgba(var(--google-grey-900-rgb), .16);
 diff --git a/ui/color/BUILD.gn b/ui/color/BUILD.gn
 index 4535fc502ddc9b5498d50f710bdc4a09ed1cb199..9c8c7f1cdcbc76e8ca13c2b3e7bef3a721bca98d 100644
 --- a/ui/color/BUILD.gn
@@ -997,3 +1216,323 @@ index 688497bc975c07d8a6741e5cd747fdaf2a4ae02b..43cc486bfb3519e9834180b3e382b4d7
    }
  }
  
+diff --git a/ui/native_theme/os_settings_provider.cc b/ui/native_theme/os_settings_provider.cc
+index af8cd5a64ec87eb5765a095e9e18e43bb42f769f..662cbeace049fcce4227c8401a4ede4ac13dcc75 100644
+--- a/ui/native_theme/os_settings_provider.cc
++++ b/ui/native_theme/os_settings_provider.cc
+@@ -173,7 +173,9 @@ NativeTheme::PreferredColorScheme OsSettingsProvider::PreferredColorScheme()
+ 
+ ColorProviderKey::UserColorSource OsSettingsProvider::PreferredColorSource()
+     const {
+-  return ColorProviderKey::UserColorSource::kAccent;
++  // Serpents Browser: its own greys instead of the system's accent colour, as
++  // on Windows.
++  return ColorProviderKey::UserColorSource::kBaseline;
+ }
+ 
+ NativeTheme::PreferredContrast OsSettingsProvider::PreferredContrast() const {
+diff --git a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css b/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
+index 1c14b6800f5da090647de289928e976dc5160eb7..58fcea7f8e20f4c34f3f5f0280703b8f5a6804da 100644
+--- a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
++++ b/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
+@@ -87,15 +87,15 @@
+ 
+ @media (prefers-color-scheme: dark) {
+   .cr-nav-menu-item {
+-    --cr-nav-menu-item-color: white;
+-    --cr-nav-menu-item-color-selected: var(--google-grey-900);
++    --cr-nav-menu-item-color: var(--google-grey-400);
++    --cr-nav-menu-item-color-selected: white;
+ 
+-    --cr-nav-menu-item-background-color-hover: var(--google-grey-800);
+-    --cr-nav-menu-item-background-color-selected: var(--google-blue-300);
++    --cr-nav-menu-item-background-color-hover: #1b1b1b;
++    --cr-nav-menu-item-background-color-selected: #232323;
+ 
+     --cr-nav-menu-item-icon-color: var(--google-grey-500);
+     --cr-nav-menu-item-icon-color-hover: white;
+-    --cr-nav-menu-item-icon-color-selected: black;
++    --cr-nav-menu-item-icon-color-selected: white;
+   }
+ }
+ 
+diff --git a/ui/webui/resources/cr_elements/cr_shared_vars.css b/ui/webui/resources/cr_elements/cr_shared_vars.css
+index f478ceca5c9604af6d8677c2f30af9d92e98c4c7..73410c8227a148aca50f4e6de3300133345b8ae1 100644
+--- a/ui/webui/resources/cr_elements/cr_shared_vars.css
++++ b/ui/webui/resources/cr_elements/cr_shared_vars.css
+@@ -9,25 +9,25 @@
+ 
+ /* Common css variables for Material Design WebUI */
+ html {
+-  --google-blue-50-rgb: 232, 240, 254;  /* #e8f0fe */
++  --google-blue-50-rgb: 242, 242, 242;  /* #f2f2f2 */
+   --google-blue-50: rgb(var(--google-blue-50-rgb));
+-  --google-blue-100-rgb: 210, 227, 252;  /* #d2e3fc */
++  --google-blue-100-rgb: 228, 228, 228;  /* #e4e4e4 */
+   --google-blue-100: rgb(var(--google-blue-100-rgb));
+-  --google-blue-200-rgb: 174, 203, 250;  /* #aecbfa */
++  --google-blue-200-rgb: 220, 220, 220;  /* #dcdcdc */
+   --google-blue-200: rgb(var(--google-blue-200-rgb));
+-  --google-blue-300-rgb: 138, 180, 248;  /* #8ab4f8 */
++  --google-blue-300-rgb: 208, 208, 208;  /* #d0d0d0 */
+   --google-blue-300: rgb(var(--google-blue-300-rgb));
+-  --google-blue-400-rgb: 102, 157, 246;  /* #669df6 */
++  --google-blue-400-rgb: 160, 160, 160;  /* #a0a0a0 */
+   --google-blue-400: rgb(var(--google-blue-400-rgb));
+-  --google-blue-500-rgb: 66, 133, 244;  /* #4285f4 */
++  --google-blue-500-rgb: 120, 120, 120;  /* #787878 */
+   --google-blue-500: rgb(var(--google-blue-500-rgb));
+-  --google-blue-600-rgb: 26, 115, 232;  /* #1a73e8 */
++  --google-blue-600-rgb: 90, 90, 90;  /* #5a5a5a */
+   --google-blue-600: rgb(var(--google-blue-600-rgb));
+-  --google-blue-700-rgb: 25, 103, 210;  /* #1967d2 */
++  --google-blue-700-rgb: 74, 74, 74;  /* #4a4a4a */
+   --google-blue-700: rgb(var(--google-blue-700-rgb));
+-  --google-blue-800-rgb: 24, 90, 188;  /* #185abc */
++  --google-blue-800-rgb: 58, 58, 58;  /* #3a3a3a */
+   --google-blue-800: rgb(var(--google-blue-800-rgb));
+-  --google-blue-900-rgb: 23, 78, 166;  /* #174ea6 */
++  --google-blue-900-rgb: 44, 44, 44;  /* #2c2c2c */
+   --google-blue-900: rgb(var(--google-blue-900-rgb));
+ 
+   --google-green-50-rgb: 230, 244, 234;  /* #e6f4ea */
+@@ -49,28 +49,28 @@ html {
+   --google-green-900-rgb: 13, 101, 45; /* #0d652d */
+   --google-green-900: rgb(var(--google-green-900-rgb));
+ 
+-  --google-grey-50-rgb: 248, 249, 250;  /* #f8f9fa */
++  --google-grey-50-rgb: 248, 248, 248;  /* #f8f8f8 */
+   --google-grey-50: rgb(var(--google-grey-50-rgb));
+-  --google-grey-100-rgb: 241, 243, 244;  /* #f1f3f4 */
++  --google-grey-100-rgb: 242, 242, 242;  /* #f2f2f2 */
+   --google-grey-100: rgb(var(--google-grey-100-rgb));
+-  --google-grey-200-rgb: 232, 234, 237;  /* #e8eaed */
++  --google-grey-200-rgb: 232, 232, 232;  /* #e8e8e8 */
+   --google-grey-200: rgb(var(--google-grey-200-rgb));
+-  --google-grey-300-rgb: 218, 220, 224;  /* #dadce0 */
++  --google-grey-300-rgb: 218, 218, 218;  /* #dadada */
+   --google-grey-300: rgb(var(--google-grey-300-rgb));
+-  --google-grey-400-rgb: 189, 193, 198;  /* #bdc1c6 */
++  --google-grey-400-rgb: 189, 189, 189;  /* #bdbdbd */
+   --google-grey-400: rgb(var(--google-grey-400-rgb));
+-  --google-grey-500-rgb: 154, 160, 166;  /* #9aa0a6 */
++  --google-grey-500-rgb: 160, 160, 160;  /* #a0a0a0 */
+   --google-grey-500: rgb(var(--google-grey-500-rgb));
+-  --google-grey-600-rgb: 128, 134, 139;  /* #80868b */
++  --google-grey-600-rgb: 128, 128, 128;  /* #808080 */
+   --google-grey-600: rgb(var(--google-grey-600-rgb));
+-  --google-grey-700-rgb: 95, 99, 104;  /* #5f6368 */
++  --google-grey-700-rgb: 90, 90, 90;  /* #5a5a5a */
+   --google-grey-700: rgb(var(--google-grey-700-rgb));
+-  --google-grey-800-rgb: 60, 64, 67;  /* #3c4043 */
++  --google-grey-800-rgb: 42, 42, 42;  /* #2a2a2a */
+   --google-grey-800: rgb(var(--google-grey-800-rgb));
+-  --google-grey-900-rgb: 32, 33, 36;  /* #202124 */
++  --google-grey-900-rgb: 11, 11, 11;  /* #0b0b0b */
+   --google-grey-900: rgb(var(--google-grey-900-rgb));
+   /* --google-grey-900 + 4% white blended together. */
+-  --google-grey-900-white-4-percent: #292a2d;
++  --google-grey-900-white-4-percent: #151515;
+ 
+   --google-purple-200-rgb: 215, 174, 251;  /* #d7aefb */
+   --google-purple-200: rgb(var(--google-purple-200-rgb));
+@@ -195,46 +195,46 @@ html {
+   /* Colors: These variables should never be overridden and should only be used
+      as fallback values for shared cr_elements or in UIs that do not have
+      the color pipeline. */
+-  --cr-fallback-color-outline: rgb(116, 119, 117);
++  --cr-fallback-color-outline: rgb(117, 117, 117);
+ 
+-  --cr-fallback-color-primary: rgb(11, 87, 208);
++  --cr-fallback-color-primary: rgb(58, 58, 58);
+   --cr-fallback-color-on-primary: rgb(255, 255, 255);
+ 
+-  --cr-fallback-color-primary-container: rgb(211, 227, 253);
+-  --cr-fallback-color-on-primary-container: rgb(4, 30, 73);
++  --cr-fallback-color-primary-container: rgb(226, 226, 226);
++  --cr-fallback-color-on-primary-container: rgb(27, 27, 27);
+ 
+-  --cr-fallback-color-secondary-container: rgb(194, 231, 255);
+-  --cr-fallback-color-on-secondary-container: rgb(0, 29, 53);
++  --cr-fallback-color-secondary-container: rgb(226, 226, 226);
++  --cr-fallback-color-on-secondary-container: rgb(27, 27, 27);
+ 
+   --cr-fallback-color-neutral-container: rgb(242, 242, 242);
+   --cr-fallback-color-neutral-outline: rgb(199, 199, 199);
+ 
+   --cr-fallback-color-surface: rgb(255, 255, 255);
+-  --cr-fallback-color-surface1: rgb(248, 250, 253);
+-  --cr-fallback-color-surface2: rgb(243, 246, 252);
+-  --cr-fallback-color-surface3: rgb(239, 243, 250);
+-  --cr-fallback-color-surface4: rgb(237, 242, 250);
+-  --cr-fallback-color-surface5: rgb(234, 240, 249);
++  --cr-fallback-color-surface1: rgb(250, 250, 250);
++  --cr-fallback-color-surface2: rgb(246, 246, 246);
++  --cr-fallback-color-surface3: rgb(243, 243, 243);
++  --cr-fallback-color-surface4: rgb(241, 241, 241);
++  --cr-fallback-color-surface5: rgb(238, 238, 238);
+   --cr-fallback-color-on-surface-rgb: 31, 31, 31;
+   --cr-fallback-color-on-surface: rgb(var(--cr-fallback-color-on-surface-rgb));
+ 
+-  --cr-fallback-color-surface-variant: rgb(225, 227, 225);
+-  --cr-fallback-color-on-surface-variant: rgb(68, 71, 70);
++  --cr-fallback-color-surface-variant: rgb(226, 226, 226);
++  --cr-fallback-color-on-surface-variant: rgb(70, 70, 70);
+ 
+   --cr-fallback-color-on-surface-subtle: rgb(71, 71, 71);
+ 
+-  --cr-fallback-color-inverse-primary: rgb(168, 199, 250);
++  --cr-fallback-color-inverse-primary: rgb(200, 200, 200);
+   --cr-fallback-color-inverse-surface: rgb(48, 48, 48);
+   --cr-fallback-color-inverse-on-surface: rgb(242, 242, 242);
+ 
+-  --cr-fallback-color-tonal-container: rgb(211, 227, 253);
+-  --cr-fallback-color-on-tonal-container: rgb(4, 30, 73);
++  --cr-fallback-color-tonal-container: rgb(226, 226, 226);
++  --cr-fallback-color-on-tonal-container: rgb(27, 27, 27);
+ 
+-  --cr-fallback-color-tonal-outline: rgb(168, 199, 250);
++  --cr-fallback-color-tonal-outline: rgb(168, 168, 168);
+ 
+   --cr-fallback-color-error: rgb(179, 38, 30);
+ 
+-  --cr-fallback-color-divider: rgb(211, 227, 253);
++  --cr-fallback-color-divider: rgb(226, 226, 226);
+ 
+   --cr-fallback-color-state-hover-on-prominent_: rgba(253, 252, 251, .1);
+ 
+@@ -243,11 +243,11 @@ html {
+       var(--cr-fallback-color-state-on-subtle-rgb_), .06);
+   --cr-fallback-color-state-ripple-neutral-on-subtle_: rgba(
+       var(--cr-fallback-color-state-on-subtle-rgb_), .08);
+-  --cr-fallback-color-state-ripple-primary-rgb_: 124, 172, 248;
++  --cr-fallback-color-state-ripple-primary-rgb_: 168, 168, 168;
+   --cr-fallback-color-state-ripple-primary_: rgba(
+       var(--cr-fallback-color-state-ripple-primary-rgb_), 0.32);
+ 
+-  --cr-fallback-color-base-container: rgb(236, 239, 247);
++  --cr-fallback-color-base-container: rgb(239, 239, 239);
+ 
+   --cr-fallback-color-disabled-background: rgba(
+       var(--cr-fallback-color-on-surface-rgb), .12);
+@@ -305,41 +305,41 @@ html[webui-refresh-2026] {
+ @media (prefers-color-scheme: dark) {
+   html {
+     /* Colors */
+-    --cr-fallback-color-outline: rgb(142, 145, 143);
+-    --cr-fallback-color-primary: rgb(168, 199, 250);
+-    --cr-fallback-color-on-primary: rgb(6, 46, 111);
+-    --cr-fallback-color-primary-container: rgb(8, 66, 160);
+-    --cr-fallback-color-on-primary-container: rgb(211, 227, 253);
+-    --cr-fallback-color-secondary-container: rgb(0, 74, 119);
+-    --cr-fallback-color-on-secondary-container: rgb(194, 231, 255);
+-    --cr-fallback-color-neutral-container: rgb(40, 40, 40);
++    --cr-fallback-color-outline: rgb(143, 143, 143);
++    --cr-fallback-color-primary: rgb(168, 168, 168);
++    --cr-fallback-color-on-primary: rgb(11, 11, 11);
++    --cr-fallback-color-primary-container: rgb(51, 51, 51);
++    --cr-fallback-color-on-primary-container: rgb(230, 230, 230);
++    --cr-fallback-color-secondary-container: rgb(42, 42, 42);
++    --cr-fallback-color-on-secondary-container: rgb(230, 230, 230);
++    --cr-fallback-color-neutral-container: rgb(27, 27, 27);
+     --cr-fallback-color-neutral-outline: rgb(117, 117, 117);
+-    --cr-fallback-color-surface: rgb(31, 31, 31);
+-    --cr-fallback-color-surface1: rgb(39, 40, 42);
+-    --cr-fallback-color-surface2: rgb(45, 47, 49);
+-    --cr-fallback-color-surface3: rgb(51, 52, 56);
+-    --cr-fallback-color-surface4: rgb(52, 54, 58);
+-    --cr-fallback-color-surface5: rgb(56, 58, 62);
++    --cr-fallback-color-surface: rgb(21, 21, 21);
++    --cr-fallback-color-surface1: rgb(24, 24, 24);
++    --cr-fallback-color-surface2: rgb(27, 27, 27);
++    --cr-fallback-color-surface3: rgb(31, 31, 31);
++    --cr-fallback-color-surface4: rgb(35, 35, 35);
++    --cr-fallback-color-surface5: rgb(40, 40, 40);
+     --cr-fallback-color-on-surface-rgb: 227, 227, 227;
+-    --cr-fallback-color-surface-variant: rgb(68, 71, 70);
+-    --cr-fallback-color-on-surface-variant: rgb(196, 199, 197);
+-    --cr-fallback-color-on-surface-subtle: rgb(199, 199, 199);
+-    --cr-fallback-color-inverse-primary: rgb(11, 87, 208);
++    --cr-fallback-color-surface-variant: rgb(42, 42, 42);
++    --cr-fallback-color-on-surface-variant: rgb(160, 160, 160);
++    --cr-fallback-color-on-surface-subtle: rgb(168, 168, 168);
++    --cr-fallback-color-inverse-primary: rgb(74, 74, 74);
+     --cr-fallback-color-inverse-surface: rgb(227, 227, 227);
+     --cr-fallback-color-inverse-on-surface: rgb(31, 31, 31);
+-    --cr-fallback-color-tonal-container: rgb(0, 74, 119);
+-    --cr-fallback-color-on-tonal-container: rgb(194, 231, 255);
+-    --cr-fallback-color-tonal-outline: rgb(4, 125, 183);
++    --cr-fallback-color-tonal-container: rgb(42, 42, 42);
++    --cr-fallback-color-on-tonal-container: rgb(230, 230, 230);
++    --cr-fallback-color-tonal-outline: rgb(90, 90, 90);
+     --cr-fallback-color-error: rgb(242, 184, 181);
+-    --cr-fallback-color-divider: rgb(94, 94, 94);
++    --cr-fallback-color-divider: rgb(42, 42, 42);
+     --cr-fallback-color-state-hover-on-prominent_: rgba(31, 31, 31, .06);
+     --cr-fallback-color-state-on-subtle-rgb_: 253, 252, 251;
+     --cr-fallback-color-state-hover-on-subtle_: rgba(
+         var(--cr-fallback-color-state-on-subtle-rgb_), .10);
+     --cr-fallback-color-state-ripple-neutral-on-subtle_: rgba(
+         var(--cr-fallback-color-state-on-subtle-rgb_), .16);
+-    --cr-fallback-color-state-ripple-primary-rgb_: 76, 141, 246;
+-    --cr-fallback-color-base-container: rgba(40, 40, 40, 1);
++    --cr-fallback-color-state-ripple-primary-rgb_: 168, 168, 168;
++    --cr-fallback-color-base-container: rgba(27, 27, 27, 1);
+ 
+     --cr-card-background-color: var(--google-grey-900-white-4-percent);
+     --cr-focused-item-color: var(--google-grey-800);
+diff --git a/ui/webui/resources/cr_elements/icons.html.ts b/ui/webui/resources/cr_elements/icons.html.ts
+index e9d68653d5f93a878ffd32fb50bd1c6fb3a39d35..743fcac952bf65e1427806a74089ce41f83b3b94 100644
+--- a/ui/webui/resources/cr_elements/icons.html.ts
++++ b/ui/webui/resources/cr_elements/icons.html.ts
+@@ -92,7 +92,7 @@ if (document.documentElement.hasAttribute('webui-rounded-icons')) {
+         <path d="m13.05 12-4.1-4.102a.87.87 0 0 1-.274-.636.87.87 0 0 1 .273-.637.879.879 0 0 1 1.277 0l4.75 4.75a.84.84 0 0 1 .188.29c.04.105.063.218.063.335 0 .117-.024.23-.063.336a.84.84 0 0 1-.187.289l-4.75 4.75a.822.822 0 0 1-.625.262.902.902 0 0 1-.625-.285.883.883 0 0 1-.278-.641.88.88 0 0 1 .278-.637Zm0 0"></path>
+       </g>
+       <g id="chrome-product">
+-        <path d="M9.45 14.574c.698.7 1.55 1.051 2.55 1.051 1 0 1.852-.352 2.55-1.05.7-.7 1.052-1.552 1.052-2.552s-.352-1.847-1.051-2.546C13.85 8.773 13 8.426 12 8.426c-1 0-1.852.347-2.55 1.05-.7.7-1.052 1.547-1.052 2.547 0 1 .352 1.852 1.051 2.551ZM12 17.426c.184 0 .371-.004.563-.012.19-.012.378-.039.562-.09l-2.45 4.2c-2.402-.266-4.378-1.31-5.937-3.126-1.558-1.816-2.34-3.941-2.34-6.375 0-.714.082-1.418.239-2.109.16-.691.398-1.371.715-2.039l4 6.852A4.988 4.988 0 0 0 9.3 16.71a5.346 5.346 0 0 0 2.699.715Zm0-10.801a5.114 5.114 0 0 0-3.164 1.05 5.499 5.499 0 0 0-1.938 2.7L4.45 6.125a8.93 8.93 0 0 1 3.313-2.738A9.61 9.61 0 0 1 12 2.426c1.582 0 3.074.375 4.477 1.125a9.739 9.739 0 0 1 3.449 3.074Zm8.898 1.8c.25.583.43 1.177.54 1.774.109.602.164 1.211.164 1.824 0 2.586-.836 4.754-2.5 6.516-1.668 1.758-3.793 2.777-6.375 3.063l3.921-6.875c.235-.418.418-.852.551-1.301a5.058 5.058 0 0 0-.176-3.324A5.943 5.943 0 0 0 16 8.426Zm0 0"></path>
++        <path d="M6.16 3.67C6.15 3.67 6.04 3.68 5.92 3.69C5.63 3.72 5.39 3.77 5.14 3.84C5.07 3.85 5 3.87 4.97 3.88C4.45 4.01 3.64 4.43 3.18 4.82C2.87 5.09 2.44 5.58 2.34 5.79C2.33 5.81 2.32 5.84 2.3 5.86C2.28 5.9 2.12 6.21 2.06 6.35C1.95 6.58 1.85 6.93 1.78 7.31C1.76 7.4 1.74 7.51 1.74 7.54C1.69 7.78 1.68 8.6 1.72 8.9C1.76 9.18 1.81 9.47 1.89 9.81C1.93 9.95 2.04 10.33 2.06 10.36C2.06 10.37 2.07 10.4 2.08 10.43C2.13 10.64 2.35 11.14 2.59 11.58C2.79 11.96 3.14 12.47 3.46 12.85C3.57 12.98 3.84 13.28 3.87 13.31C3.88 13.32 4.02 13.47 4.19 13.65C4.5 13.97 4.95 14.44 5.27 14.77C5.36 14.87 5.52 15.04 5.62 15.14C5.72 15.24 5.81 15.34 5.82 15.34C5.82 15.35 5.91 15.44 6.01 15.55C6.26 15.81 6.43 15.98 6.55 16.12C6.61 16.19 6.68 16.27 6.72 16.32C6.82 16.43 7.15 16.8 7.25 16.93C7.51 17.25 7.97 17.88 8.11 18.1C8.16 18.18 8.22 18.28 8.25 18.33C8.28 18.38 8.34 18.47 8.37 18.53C8.4 18.59 8.44 18.66 8.45 18.68C8.5 18.76 8.73 19.24 8.78 19.36C8.88 19.62 8.91 19.72 8.94 19.82C8.96 19.88 8.98 19.95 8.99 19.97C9 19.99 9.01 20.03 9.01 20.06C9.02 20.11 9.08 20.2 9.09 20.19C9.09 20.19 9.09 20.13 9.08 20.07C9.07 20.01 9.05 19.85 9.04 19.72C8.98 18.96 8.64 17.56 8.46 17.31C8.45 17.3 8.43 17.26 8.41 17.21C8.33 17.02 8.32 16.98 8.16 16.69C8.14 16.64 8.11 16.59 8.1 16.58C8.09 16.56 8.03 16.47 7.97 16.36C7.76 16.01 7.46 15.58 7.16 15.21C7.09 15.12 7.01 15.02 6.98 14.98C6.95 14.94 6.88 14.86 6.83 14.8C6.78 14.74 6.69 14.63 6.63 14.56C6.57 14.48 6.44 14.33 6.35 14.22C6.25 14.11 6.15 13.98 6.11 13.93C6.08 13.89 5.96 13.75 5.87 13.64C5.49 13.19 4.94 12.43 4.71 12.03C4.69 11.99 4.66 11.94 4.65 11.93C4.64 11.91 4.63 11.89 4.62 11.87C4.61 11.86 4.59 11.83 4.58 11.8C4.56 11.77 4.52 11.7 4.49 11.64C4.46 11.59 4.4 11.49 4.37 11.43C4.26 11.24 4.09 10.87 3.97 10.58C3.92 10.47 3.88 10.37 3.87 10.35C3.86 10.32 3.82 10.21 3.72 9.89C3.69 9.8 3.64 9.64 3.62 9.52C3.57 9.34 3.55 9.23 3.48 8.83C3.42 8.42 3.48 7.68 3.6 7.31C3.98 6.2 4.97 5.46 6.39 5.24C7.97 5.01 8.98 5.99 8.78 7.58C8.75 7.85 8.69 8.14 8.6 8.44C8.58 8.48 8.56 8.55 8.55 8.6C8.53 8.68 8.45 8.9 8.43 8.96C8.12 9.68 8.02 10.04 8.02 10.47C8.02 10.73 8.09 11.13 8.18 11.38C8.24 11.53 8.37 11.82 8.45 11.94C8.47 11.98 8.52 12.07 8.56 12.14C8.59 12.21 8.65 12.31 8.68 12.36C8.71 12.4 8.75 12.47 8.78 12.51C8.82 12.58 8.95 12.79 9.13 13.06C9.19 13.15 9.24 13.22 9.24 13.23C9.25 13.24 9.29 13.3 9.33 13.37C9.42 13.51 9.49 13.62 9.52 13.66C9.52 13.67 9.57 13.74 9.61 13.82C9.66 13.9 9.72 14 9.75 14.05C9.77 14.1 9.8 14.14 9.81 14.15C9.82 14.17 10.13 14.79 10.13 14.8C10.13 14.81 10.14 14.83 10.15 14.86C10.16 14.89 10.2 14.97 10.23 15.04C10.26 15.11 10.3 15.2 10.32 15.23C10.33 15.25 10.36 15.3 10.37 15.32C10.51 15.62 10.96 15.8 11.64 15.84C11.92 15.86 11.92 15.84 11.83 16.3C11.81 16.41 11.78 16.56 11.76 16.65C11.73 16.84 11.72 16.89 11.66 17.13C11.49 17.85 11.47 18.54 11.59 19.12C11.6 19.14 11.61 19.16 11.62 19.16C11.64 19.16 11.64 19.11 11.64 18.87C11.64 18.62 11.65 18.58 11.67 18.57C11.68 18.56 11.69 18.54 11.69 18.48C11.69 18.17 11.88 17.75 11.92 17.97C12.03 18.55 12.22 19.05 12.33 19.05C12.34 19.05 12.34 19 12.33 18.98C12.13 18.76 12.06 17.39 12.21 16.66C12.21 16.63 12.23 16.48 12.24 16.33C12.26 16.18 12.27 16.03 12.28 15.98C12.29 15.88 12.31 15.85 12.44 15.84C13.27 15.77 13.52 15.6 13.8 14.94C13.96 14.56 14.12 14.23 14.24 14.05C14.25 14.03 14.26 14.01 14.26 13.99C14.27 13.98 14.29 13.95 14.31 13.91C14.33 13.88 14.36 13.84 14.37 13.83C14.42 13.74 14.56 13.52 14.66 13.36C14.73 13.26 14.8 13.14 14.83 13.1C14.85 13.06 14.88 13.01 14.89 12.99C14.93 12.93 15.09 12.67 15.23 12.46C15.3 12.34 15.37 12.23 15.38 12.2C15.4 12.18 15.42 12.15 15.42 12.14C15.43 12.13 15.46 12.08 15.49 12.03C15.58 11.88 15.69 11.67 15.72 11.58C15.73 11.53 15.75 11.49 15.75 11.48C15.76 11.47 15.79 11.39 15.82 11.3C16.05 10.57 16 10.06 15.64 9.17C15.57 9 15.56 8.99 15.55 8.95C15.52 8.89 15.43 8.62 15.4 8.49C15.38 8.43 15.36 8.36 15.35 8.34C15.32 8.27 15.29 8.1 15.23 7.78C14.95 6.19 15.72 5.19 17.22 5.23C17.51 5.24 17.76 5.26 17.85 5.29C17.88 5.29 17.96 5.31 18.03 5.33C18.24 5.37 18.56 5.48 18.74 5.57C18.78 5.59 18.82 5.61 18.84 5.62C18.86 5.62 18.91 5.65 18.96 5.68C19.01 5.71 19.06 5.74 19.07 5.74C19.27 5.83 19.72 6.2 19.89 6.43C20.45 7.13 20.61 7.9 20.45 9.11C20.41 9.43 20.2 10.16 20.04 10.52C20.03 10.53 20.01 10.59 19.99 10.64C19.84 11.01 19.57 11.52 19.3 11.98C19.28 12.01 19.26 12.04 19.25 12.06C19.07 12.41 18.2 13.58 17.84 13.96C17.82 13.97 17.77 14.03 17.73 14.09C17.68 14.15 17.57 14.29 17.47 14.4C17.38 14.51 17.25 14.66 17.18 14.74C17.12 14.83 17.03 14.94 16.98 14.99C16.91 15.07 16.68 15.36 16.6 15.47C16.59 15.5 16.53 15.58 16.48 15.65C16.39 15.77 16.23 16 16.18 16.08C16.01 16.35 15.69 16.9 15.69 16.93C15.69 16.93 15.66 17.01 15.61 17.11C15.44 17.47 15.25 18 15.2 18.27C15.18 18.32 15.16 18.42 15.15 18.48C15.09 18.72 15.05 18.87 15.03 19.06C15.01 19.17 14.99 19.27 14.99 19.27C14.98 19.28 14.97 19.43 14.95 19.61C14.93 19.79 14.91 19.96 14.91 19.99C14.89 20.05 14.89 20.19 14.91 20.19C14.92 20.19 14.95 20.09 15 19.91C15.1 19.49 15.56 18.47 15.79 18.17C15.81 18.14 15.83 18.12 15.83 18.11C15.83 18.11 15.95 17.92 16.12 17.68C16.23 17.52 16.49 17.18 16.66 16.96C16.75 16.85 16.84 16.74 16.86 16.72C16.94 16.61 18.09 15.4 18.56 14.92C18.91 14.56 19.26 14.19 19.47 13.98C19.56 13.89 19.69 13.75 19.77 13.67C20.26 13.15 20.71 12.63 20.89 12.36C20.93 12.32 20.98 12.24 21.01 12.2C21.05 12.15 21.08 12.11 21.08 12.11C21.08 12.1 21.11 12.06 21.14 12C21.18 11.95 21.21 11.9 21.21 11.89C21.22 11.88 21.24 11.85 21.25 11.82C21.27 11.8 21.29 11.76 21.3 11.75C21.31 11.73 21.33 11.7 21.34 11.67C21.4 11.59 21.6 11.19 21.65 11.07C21.67 11.03 21.7 10.97 21.71 10.95C21.82 10.69 21.91 10.45 21.98 10.22C21.99 10.18 22 10.13 22.01 10.1C22.08 9.87 22.13 9.65 22.16 9.47C22.17 9.42 22.19 9.29 22.2 9.19C22.29 8.63 22.3 7.99 22.23 7.53C22.18 7.18 22.1 6.82 22.03 6.62C22 6.55 21.97 6.48 21.97 6.46C21.92 6.31 21.7 5.88 21.6 5.72C21.38 5.38 20.94 4.9 20.63 4.69C20.59 4.66 20.52 4.61 20.48 4.58C20.43 4.55 20.37 4.51 20.33 4.48C20.3 4.46 20.26 4.44 20.25 4.43C20.07 4.32 19.69 4.13 19.47 4.04C19.43 4.03 19.38 4 19.36 4C19.26 3.96 19.03 3.89 18.82 3.84C18.39 3.73 18.26 3.71 17.9 3.68C17.36 3.63 16.6 3.74 16.03 3.95C15.81 4.03 15.53 4.13 15.42 4.18C15.38 4.2 15.31 4.22 15.28 4.24C15.21 4.26 14.93 4.37 14.71 4.46C14.65 4.49 14.58 4.52 14.54 4.53C14.51 4.54 14.47 4.56 14.45 4.57C14.39 4.59 14.23 4.65 14.11 4.69C14.06 4.71 13.99 4.74 13.96 4.75C13.91 4.76 13.83 4.79 13.53 4.88C13.34 4.94 12.97 5.02 12.82 5.03C12.77 5.04 12.71 5.05 12.69 5.05C12.51 5.11 11.49 5.11 11.28 5.05C11.25 5.05 11.18 5.04 11.13 5.03C11.04 5.02 11.01 5.01 10.81 4.97C10.45 4.89 9.91 4.72 9.58 4.58C9.56 4.57 9.51 4.55 9.46 4.53C9.42 4.51 9.36 4.49 9.34 4.48C9.24 4.44 8.42 4.11 8.38 4.1C8.36 4.1 8.31 4.08 8.26 4.06C8.19 4.03 8.01 3.97 7.82 3.91C7.68 3.86 7.31 3.78 7.14 3.75C7.09 3.74 7.03 3.73 6.99 3.72C6.85 3.68 6.27 3.65 6.16 3.67M9.36 9.35C9.34 9.37 9.32 9.47 9.3 9.57C9.28 9.67 9.27 9.76 9.26 9.77C9.22 9.9 9.21 10.51 9.25 10.78C9.33 11.37 9.55 11.72 10.01 11.99C10.08 12.03 10.15 12.07 10.16 12.08C10.35 12.2 10.55 12.23 10.6 12.15C10.69 12.02 10.61 11.76 10.24 10.85C10.2 10.76 10.16 10.66 10.15 10.63C10.14 10.6 10.1 10.5 10.06 10.4C10.02 10.3 9.97 10.17 9.95 10.12C9.72 9.52 9.45 9.18 9.36 9.35M14.47 9.33C14.41 9.37 14.35 9.47 14.22 9.72C14.15 9.84 14.14 9.88 14.04 10.11C14.02 10.17 13.99 10.24 13.98 10.26C13.95 10.34 13.88 10.52 13.82 10.67C13.79 10.75 13.76 10.82 13.75 10.84C13.74 10.85 13.71 10.94 13.67 11.04C13.63 11.13 13.58 11.26 13.56 11.32C13.48 11.51 13.43 11.66 13.4 11.75C13.39 11.8 13.37 11.86 13.37 11.9C13.28 12.22 13.47 12.28 13.84 12.06C13.87 12.05 13.92 12.02 13.95 12C14.57 11.67 14.87 10.9 14.73 9.98C14.71 9.86 14.68 9.64 14.67 9.51C14.65 9.35 14.56 9.27 14.47 9.33"></path>
+       </g>
+       <g id="close">
+         <path d="m12 13.273-4.102 4.102a.816.816 0 0 1-.625.262.91.91 0 0 1-.625-.285.879.879 0 0 1 0-1.278L10.727 12 6.625 7.898a.83.83 0 0 1-.262-.636.914.914 0 0 1 .285-.637.879.879 0 0 1 1.278 0L12 10.727l4.102-4.102a.87.87 0 0 1 .636-.273.87.87 0 0 1 .637.273.87.87 0 0 1 .273.637.87.87 0 0 1-.273.636L13.273 12l4.102 4.102c.184.183.273.39.273.625 0 .23-.09.441-.273.625a.87.87 0 0 1-.637.273.87.87 0 0 1-.636-.273Zm0 0"></path>
+@@ -309,9 +309,8 @@ if (document.documentElement.hasAttribute('webui-rounded-icons')) {
+       <g id="chevron-right">
+         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path>
+       </g>
+-      <g id="chrome-product" viewBox="0 -960 960 960">
+-        <path d="M336-479q0 60 42 102t102 42q60 0 102-42t42-102q0-60-42-102t-102-42q-60 0-102 42t-42 102Zm144 216q11 0 22.5-.5T525-267L427-99q-144-16-237.5-125T96-479q0-43 9.5-84.5T134-645l160 274q28 51 78 79.5T480-263Zm0-432q-71 0-126.5 42T276-545l-98-170q53-71 132.5-109.5T480-863q95 0 179 45t138 123H480Zm356 72q15 35 21.5 71t6.5 73q0 155-100 260.5T509-96l157-275q14-25 22-52t8-56q0-40-15-77t-41-67h196Z">
+-        </path>
++      <g id="chrome-product">
++        <path d="M6.16 3.67C6.15 3.67 6.04 3.68 5.92 3.69C5.63 3.72 5.39 3.77 5.14 3.84C5.07 3.85 5 3.87 4.97 3.88C4.45 4.01 3.64 4.43 3.18 4.82C2.87 5.09 2.44 5.58 2.34 5.79C2.33 5.81 2.32 5.84 2.3 5.86C2.28 5.9 2.12 6.21 2.06 6.35C1.95 6.58 1.85 6.93 1.78 7.31C1.76 7.4 1.74 7.51 1.74 7.54C1.69 7.78 1.68 8.6 1.72 8.9C1.76 9.18 1.81 9.47 1.89 9.81C1.93 9.95 2.04 10.33 2.06 10.36C2.06 10.37 2.07 10.4 2.08 10.43C2.13 10.64 2.35 11.14 2.59 11.58C2.79 11.96 3.14 12.47 3.46 12.85C3.57 12.98 3.84 13.28 3.87 13.31C3.88 13.32 4.02 13.47 4.19 13.65C4.5 13.97 4.95 14.44 5.27 14.77C5.36 14.87 5.52 15.04 5.62 15.14C5.72 15.24 5.81 15.34 5.82 15.34C5.82 15.35 5.91 15.44 6.01 15.55C6.26 15.81 6.43 15.98 6.55 16.12C6.61 16.19 6.68 16.27 6.72 16.32C6.82 16.43 7.15 16.8 7.25 16.93C7.51 17.25 7.97 17.88 8.11 18.1C8.16 18.18 8.22 18.28 8.25 18.33C8.28 18.38 8.34 18.47 8.37 18.53C8.4 18.59 8.44 18.66 8.45 18.68C8.5 18.76 8.73 19.24 8.78 19.36C8.88 19.62 8.91 19.72 8.94 19.82C8.96 19.88 8.98 19.95 8.99 19.97C9 19.99 9.01 20.03 9.01 20.06C9.02 20.11 9.08 20.2 9.09 20.19C9.09 20.19 9.09 20.13 9.08 20.07C9.07 20.01 9.05 19.85 9.04 19.72C8.98 18.96 8.64 17.56 8.46 17.31C8.45 17.3 8.43 17.26 8.41 17.21C8.33 17.02 8.32 16.98 8.16 16.69C8.14 16.64 8.11 16.59 8.1 16.58C8.09 16.56 8.03 16.47 7.97 16.36C7.76 16.01 7.46 15.58 7.16 15.21C7.09 15.12 7.01 15.02 6.98 14.98C6.95 14.94 6.88 14.86 6.83 14.8C6.78 14.74 6.69 14.63 6.63 14.56C6.57 14.48 6.44 14.33 6.35 14.22C6.25 14.11 6.15 13.98 6.11 13.93C6.08 13.89 5.96 13.75 5.87 13.64C5.49 13.19 4.94 12.43 4.71 12.03C4.69 11.99 4.66 11.94 4.65 11.93C4.64 11.91 4.63 11.89 4.62 11.87C4.61 11.86 4.59 11.83 4.58 11.8C4.56 11.77 4.52 11.7 4.49 11.64C4.46 11.59 4.4 11.49 4.37 11.43C4.26 11.24 4.09 10.87 3.97 10.58C3.92 10.47 3.88 10.37 3.87 10.35C3.86 10.32 3.82 10.21 3.72 9.89C3.69 9.8 3.64 9.64 3.62 9.52C3.57 9.34 3.55 9.23 3.48 8.83C3.42 8.42 3.48 7.68 3.6 7.31C3.98 6.2 4.97 5.46 6.39 5.24C7.97 5.01 8.98 5.99 8.78 7.58C8.75 7.85 8.69 8.14 8.6 8.44C8.58 8.48 8.56 8.55 8.55 8.6C8.53 8.68 8.45 8.9 8.43 8.96C8.12 9.68 8.02 10.04 8.02 10.47C8.02 10.73 8.09 11.13 8.18 11.38C8.24 11.53 8.37 11.82 8.45 11.94C8.47 11.98 8.52 12.07 8.56 12.14C8.59 12.21 8.65 12.31 8.68 12.36C8.71 12.4 8.75 12.47 8.78 12.51C8.82 12.58 8.95 12.79 9.13 13.06C9.19 13.15 9.24 13.22 9.24 13.23C9.25 13.24 9.29 13.3 9.33 13.37C9.42 13.51 9.49 13.62 9.52 13.66C9.52 13.67 9.57 13.74 9.61 13.82C9.66 13.9 9.72 14 9.75 14.05C9.77 14.1 9.8 14.14 9.81 14.15C9.82 14.17 10.13 14.79 10.13 14.8C10.13 14.81 10.14 14.83 10.15 14.86C10.16 14.89 10.2 14.97 10.23 15.04C10.26 15.11 10.3 15.2 10.32 15.23C10.33 15.25 10.36 15.3 10.37 15.32C10.51 15.62 10.96 15.8 11.64 15.84C11.92 15.86 11.92 15.84 11.83 16.3C11.81 16.41 11.78 16.56 11.76 16.65C11.73 16.84 11.72 16.89 11.66 17.13C11.49 17.85 11.47 18.54 11.59 19.12C11.6 19.14 11.61 19.16 11.62 19.16C11.64 19.16 11.64 19.11 11.64 18.87C11.64 18.62 11.65 18.58 11.67 18.57C11.68 18.56 11.69 18.54 11.69 18.48C11.69 18.17 11.88 17.75 11.92 17.97C12.03 18.55 12.22 19.05 12.33 19.05C12.34 19.05 12.34 19 12.33 18.98C12.13 18.76 12.06 17.39 12.21 16.66C12.21 16.63 12.23 16.48 12.24 16.33C12.26 16.18 12.27 16.03 12.28 15.98C12.29 15.88 12.31 15.85 12.44 15.84C13.27 15.77 13.52 15.6 13.8 14.94C13.96 14.56 14.12 14.23 14.24 14.05C14.25 14.03 14.26 14.01 14.26 13.99C14.27 13.98 14.29 13.95 14.31 13.91C14.33 13.88 14.36 13.84 14.37 13.83C14.42 13.74 14.56 13.52 14.66 13.36C14.73 13.26 14.8 13.14 14.83 13.1C14.85 13.06 14.88 13.01 14.89 12.99C14.93 12.93 15.09 12.67 15.23 12.46C15.3 12.34 15.37 12.23 15.38 12.2C15.4 12.18 15.42 12.15 15.42 12.14C15.43 12.13 15.46 12.08 15.49 12.03C15.58 11.88 15.69 11.67 15.72 11.58C15.73 11.53 15.75 11.49 15.75 11.48C15.76 11.47 15.79 11.39 15.82 11.3C16.05 10.57 16 10.06 15.64 9.17C15.57 9 15.56 8.99 15.55 8.95C15.52 8.89 15.43 8.62 15.4 8.49C15.38 8.43 15.36 8.36 15.35 8.34C15.32 8.27 15.29 8.1 15.23 7.78C14.95 6.19 15.72 5.19 17.22 5.23C17.51 5.24 17.76 5.26 17.85 5.29C17.88 5.29 17.96 5.31 18.03 5.33C18.24 5.37 18.56 5.48 18.74 5.57C18.78 5.59 18.82 5.61 18.84 5.62C18.86 5.62 18.91 5.65 18.96 5.68C19.01 5.71 19.06 5.74 19.07 5.74C19.27 5.83 19.72 6.2 19.89 6.43C20.45 7.13 20.61 7.9 20.45 9.11C20.41 9.43 20.2 10.16 20.04 10.52C20.03 10.53 20.01 10.59 19.99 10.64C19.84 11.01 19.57 11.52 19.3 11.98C19.28 12.01 19.26 12.04 19.25 12.06C19.07 12.41 18.2 13.58 17.84 13.96C17.82 13.97 17.77 14.03 17.73 14.09C17.68 14.15 17.57 14.29 17.47 14.4C17.38 14.51 17.25 14.66 17.18 14.74C17.12 14.83 17.03 14.94 16.98 14.99C16.91 15.07 16.68 15.36 16.6 15.47C16.59 15.5 16.53 15.58 16.48 15.65C16.39 15.77 16.23 16 16.18 16.08C16.01 16.35 15.69 16.9 15.69 16.93C15.69 16.93 15.66 17.01 15.61 17.11C15.44 17.47 15.25 18 15.2 18.27C15.18 18.32 15.16 18.42 15.15 18.48C15.09 18.72 15.05 18.87 15.03 19.06C15.01 19.17 14.99 19.27 14.99 19.27C14.98 19.28 14.97 19.43 14.95 19.61C14.93 19.79 14.91 19.96 14.91 19.99C14.89 20.05 14.89 20.19 14.91 20.19C14.92 20.19 14.95 20.09 15 19.91C15.1 19.49 15.56 18.47 15.79 18.17C15.81 18.14 15.83 18.12 15.83 18.11C15.83 18.11 15.95 17.92 16.12 17.68C16.23 17.52 16.49 17.18 16.66 16.96C16.75 16.85 16.84 16.74 16.86 16.72C16.94 16.61 18.09 15.4 18.56 14.92C18.91 14.56 19.26 14.19 19.47 13.98C19.56 13.89 19.69 13.75 19.77 13.67C20.26 13.15 20.71 12.63 20.89 12.36C20.93 12.32 20.98 12.24 21.01 12.2C21.05 12.15 21.08 12.11 21.08 12.11C21.08 12.1 21.11 12.06 21.14 12C21.18 11.95 21.21 11.9 21.21 11.89C21.22 11.88 21.24 11.85 21.25 11.82C21.27 11.8 21.29 11.76 21.3 11.75C21.31 11.73 21.33 11.7 21.34 11.67C21.4 11.59 21.6 11.19 21.65 11.07C21.67 11.03 21.7 10.97 21.71 10.95C21.82 10.69 21.91 10.45 21.98 10.22C21.99 10.18 22 10.13 22.01 10.1C22.08 9.87 22.13 9.65 22.16 9.47C22.17 9.42 22.19 9.29 22.2 9.19C22.29 8.63 22.3 7.99 22.23 7.53C22.18 7.18 22.1 6.82 22.03 6.62C22 6.55 21.97 6.48 21.97 6.46C21.92 6.31 21.7 5.88 21.6 5.72C21.38 5.38 20.94 4.9 20.63 4.69C20.59 4.66 20.52 4.61 20.48 4.58C20.43 4.55 20.37 4.51 20.33 4.48C20.3 4.46 20.26 4.44 20.25 4.43C20.07 4.32 19.69 4.13 19.47 4.04C19.43 4.03 19.38 4 19.36 4C19.26 3.96 19.03 3.89 18.82 3.84C18.39 3.73 18.26 3.71 17.9 3.68C17.36 3.63 16.6 3.74 16.03 3.95C15.81 4.03 15.53 4.13 15.42 4.18C15.38 4.2 15.31 4.22 15.28 4.24C15.21 4.26 14.93 4.37 14.71 4.46C14.65 4.49 14.58 4.52 14.54 4.53C14.51 4.54 14.47 4.56 14.45 4.57C14.39 4.59 14.23 4.65 14.11 4.69C14.06 4.71 13.99 4.74 13.96 4.75C13.91 4.76 13.83 4.79 13.53 4.88C13.34 4.94 12.97 5.02 12.82 5.03C12.77 5.04 12.71 5.05 12.69 5.05C12.51 5.11 11.49 5.11 11.28 5.05C11.25 5.05 11.18 5.04 11.13 5.03C11.04 5.02 11.01 5.01 10.81 4.97C10.45 4.89 9.91 4.72 9.58 4.58C9.56 4.57 9.51 4.55 9.46 4.53C9.42 4.51 9.36 4.49 9.34 4.48C9.24 4.44 8.42 4.11 8.38 4.1C8.36 4.1 8.31 4.08 8.26 4.06C8.19 4.03 8.01 3.97 7.82 3.91C7.68 3.86 7.31 3.78 7.14 3.75C7.09 3.74 7.03 3.73 6.99 3.72C6.85 3.68 6.27 3.65 6.16 3.67M9.36 9.35C9.34 9.37 9.32 9.47 9.3 9.57C9.28 9.67 9.27 9.76 9.26 9.77C9.22 9.9 9.21 10.51 9.25 10.78C9.33 11.37 9.55 11.72 10.01 11.99C10.08 12.03 10.15 12.07 10.16 12.08C10.35 12.2 10.55 12.23 10.6 12.15C10.69 12.02 10.61 11.76 10.24 10.85C10.2 10.76 10.16 10.66 10.15 10.63C10.14 10.6 10.1 10.5 10.06 10.4C10.02 10.3 9.97 10.17 9.95 10.12C9.72 9.52 9.45 9.18 9.36 9.35M14.47 9.33C14.41 9.37 14.35 9.47 14.22 9.72C14.15 9.84 14.14 9.88 14.04 10.11C14.02 10.17 13.99 10.24 13.98 10.26C13.95 10.34 13.88 10.52 13.82 10.67C13.79 10.75 13.76 10.82 13.75 10.84C13.74 10.85 13.71 10.94 13.67 11.04C13.63 11.13 13.58 11.26 13.56 11.32C13.48 11.51 13.43 11.66 13.4 11.75C13.39 11.8 13.37 11.86 13.37 11.9C13.28 12.22 13.47 12.28 13.84 12.06C13.87 12.05 13.92 12.02 13.95 12C14.57 11.67 14.87 10.9 14.73 9.98C14.71 9.86 14.68 9.64 14.67 9.51C14.65 9.35 14.56 9.27 14.47 9.33"></path>
+       </g>
+       <g id="close">
+         <path
+diff --git a/ui/webui/resources/cr_elements/mwb_shared_vars.css b/ui/webui/resources/cr_elements/mwb_shared_vars.css
+index 81251e2b39ed6d8aad4c55be17f8829bfe62db14..a636c2776c20fa31a5309977c5b1e2caf43817fc 100644
+--- a/ui/webui/resources/cr_elements/mwb_shared_vars.css
++++ b/ui/webui/resources/cr_elements/mwb_shared_vars.css
+@@ -32,8 +32,8 @@ html {
+   html {
+     --mwb-background-color: var(--google-grey-900);
+     --mwb-icon-button-fill-color: var(--google-grey-300);
+-    --mwb-list-item-hover-background-color: rgb(55, 56, 58); /* #37383a */
+-    --mwb-list-item-selected-background-color: rgb(68, 69, 71); /* #444547 */
++    --mwb-list-item-hover-background-color: rgb(35, 35, 35); /* #232323 */
++    --mwb-list-item-selected-background-color: rgb(46, 46, 46); /* #2e2e2e */
+     --mwb-scrollbar-thumb-color: var(--google-grey-500);
+     --mwb-scrollbar-thumb-hover-color: var(--google-grey-300);
+   }
+diff --git a/ui/webui/resources/css/md_colors.css b/ui/webui/resources/css/md_colors.css
+index 14de642d463df5ae3cbc073b00ec2f42bc2b12cc..ef1009ee75609913491f96f509e78cb494c1bfda 100644
+--- a/ui/webui/resources/css/md_colors.css
++++ b/ui/webui/resources/css/md_colors.css
+@@ -13,8 +13,8 @@ html {
+ 
+ @media (prefers-color-scheme: dark) {
+   html {
+-    --md-background-color: rgb(32, 33, 36);  /* --google-grey-900 */
+-    --md-loading-message-color: #9AA0A6;  /* --google-grey-500 */
++    --md-background-color: rgb(11, 11, 11);  /* --google-grey-900 */
++    --md-loading-message-color: #A0A0A0;  /* --google-grey-500 */
+     /* --cr-separator-line */
+     --md-toolbar-border: 1px solid rgba(255, 255, 255, .1);
+   }

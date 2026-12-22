@@ -145,6 +145,26 @@ index 230d71406b8a52ae8ea8e834a9e17148c30c1e66..4b86e07fc9446ea3cd62b136eb181512
    (*s_allowlist)[::prefs::kVerticalTabsEnabled] =
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[::prefs::kVerticalTabsExpandOnHoverEnabled] =
+diff --git a/chrome/browser/extensions/component_extensions_allowlist/allowlist.cc b/chrome/browser/extensions/component_extensions_allowlist/allowlist.cc
+index e205ede3a3f78a8ba2bfe42c554ae53275819a1d..ab30f0962a9a77269daaea0e4981f189e5239fcd 100644
+--- a/chrome/browser/extensions/component_extensions_allowlist/allowlist.cc
++++ b/chrome/browser/extensions/component_extensions_allowlist/allowlist.cc
+@@ -12,6 +12,7 @@
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "build/chromeos_buildflags.h"
++#include "chrome/browser/extensions/serpents_extension.h"
+ #include "chrome/common/buildflags.h"
+ #include "chrome/common/extensions/extension_constants.h"
+ #include "chrome/grit/aim_eligibility_extension_resources.h"
+@@ -47,6 +48,7 @@ bool IsComponentExtensionAllowlisted(const std::string& extension_id) {
+       extension_misc::kNewTabPageExtensionId,
+ #endif  // BUILDFLAG(ENABLE_WEBUI_NTP)
+       extension_misc::kPdfExtensionId,
++      serpents::kExtensionId,
+ #if BUILDFLAG(IS_CHROMEOS)
+       extension_misc::kAssessmentAssistantExtensionId,
+       extension_misc::kAccessibilityCommonExtensionId,
 diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/extensions/component_loader.cc
 index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..1b139d785deeef5dae849ca0bc7420a714e5cd2e 100644
 --- a/chrome/browser/extensions/component_loader.cc
@@ -258,6 +278,30 @@ index 0000000000000000000000000000000000000000..958a0cb0cb610cc91c578a7b2e77a375
 +}  // namespace serpents
 +
 +#endif  // CHROME_BROWSER_EXTENSIONS_SERPENTS_EXTENSION_H_
+diff --git a/chrome/browser/extensions/warning_badge_service.cc b/chrome/browser/extensions/warning_badge_service.cc
+index 1229c2ded4927783a09439239755a62afb89888a..5147486cdf5bb7273f1dca37cab03df9c731dfd5 100644
+--- a/chrome/browser/extensions/warning_badge_service.cc
++++ b/chrome/browser/extensions/warning_badge_service.cc
+@@ -10,6 +10,7 @@
+ 
+ #include "base/memory/raw_ptr.h"
+ #include "chrome/app/chrome_command_ids.h"
++#include "chrome/browser/extensions/serpents_extension.h"
+ #include "chrome/browser/extensions/warning_badge_service_factory.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/browser_commands.h"
+@@ -140,6 +141,11 @@ void WarningBadgeService::UpdateBadgeStatus() {
+   const std::set<Warning>& warnings = GetCurrentWarnings();
+   bool non_suppressed_warnings_exist = false;
+   for (auto i = warnings.begin(); i != warnings.end(); ++i) {
++    // The Serpents pages are part of the browser. At the very first start their
++    // block lists have no checksum yet, which counts as a warning.
++    if (i->extension_id() == serpents::kExtensionId) {
++      continue;
++    }
+     if (!suppressed_warnings_.contains(*i)) {
+       non_suppressed_warnings_exist = true;
+       break;
 diff --git a/chrome/browser/ui/views/new_tab_footer/footer_controller.cc b/chrome/browser/ui/views/new_tab_footer/footer_controller.cc
 index 7b33ea502d408a80c1bd520a83ec27eb9e299a2e..0f2e8d9bfb25c777bc6fd405f3aa635e05fb39c0 100644
 --- a/chrome/browser/ui/views/new_tab_footer/footer_controller.cc
