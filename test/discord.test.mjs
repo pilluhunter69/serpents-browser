@@ -9,6 +9,8 @@ import { sleep, start, until } from './browser.mjs'
 /** Takes the place of the Discord app and remembers everything it is told. */
 class PretendDiscord {
   received = []
+  /** Why it does not accept activities, for example 'too long'. */
+  refuses = ''
   #server = net.createServer((socket) => {
     let data = Buffer.alloc(0)
     socket.on('error', () => undefined)
@@ -21,6 +23,7 @@ class PretendDiscord {
         data = data.subarray(end)
         this.received.push({ kind, message, time: Date.now() })
         if (kind === 0) socket.write(this.#frame({ cmd: 'DISPATCH', evt: 'READY', data: { v: 1, user: { username: 'cobra', global_name: 'Cobra' } } }))
+        if (message.cmd === 'SET_ACTIVITY') socket.write(this.#frame(this.refuses ? { cmd: message.cmd, evt: 'ERROR', data: { code: 4000, message: this.refuses } } : { cmd: message.cmd, evt: null, data: message.args.activity }))
       }
     })
   })
@@ -89,6 +92,7 @@ test('describes well-known sites', async () => {
   await shows('Browsing YouTube', 'Watching videos')
   assert.deepEqual(discord.activity.buttons, [{ label: 'Join the Serpents', url: 'https://discord.gg/bS6uchJvg2' }])
   assert.equal(discord.activity.assets.large_image, 'serpents_logo')
+  assert.equal(discord.activity.assets.large_url, 'https://discord.gg/bS6uchJvg2')
   assert.ok(discord.activity.timestamps.start > 1e12)
   await app.open('https://music.youtube.com/')
   await shows('Browsing YouTube Music', 'Listening to music')
@@ -110,8 +114,22 @@ test('shows a custom status and hides the button', async () => {
   await app.change({ discord: { customStatus: 'Making games', joinButton: false } })
   await shows('Browsing somewhere.example', 'Making games')
   assert.equal(discord.activity.buttons, undefined)
+  assert.equal(discord.activity.assets.large_url, undefined)
   await app.change({ discord: { customStatus: '' } })
   await shows('Browsing somewhere.example', undefined)
+})
+
+test('tells the user when Discord does not accept the status', async () => {
+  discord.refuses = 'that is too long'
+  await app.change({ discord: { customStatus: 'Something' } })
+  await until(async () => (await status()) === 'refused', 'the refusal', 15)
+  const tab = await app.open('settings.html#discord')
+  await until(async () => (await tab.evaluate(() => document.body.innerText)).includes('did not accept the status: that is too long'), 'the reason in the settings')
+  discord.refuses = ''
+  await tab.close()
+  await app.change({ discord: { customStatus: '' } })
+  await shows('Browsing somewhere.example', undefined)
+  assert.deepEqual(await app.stored('session', 'discord'), { state: 'connected', user: 'Cobra', activity: { details: 'Browsing somewhere.example' } })
 })
 
 test('says nothing about private windows', async () => {

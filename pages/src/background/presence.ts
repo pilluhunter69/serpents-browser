@@ -34,9 +34,10 @@ function connect(clientId: string): void {
   port = helper
   connectedAs = clientId
   setStatus({ state: 'searching' })
-  helper.onMessage.addListener((message: { state: DiscordStatus['state']; user?: string }) => {
+  helper.onMessage.addListener((message: Pick<DiscordStatus, 'state' | 'user' | 'reason'>) => {
     if (port !== helper) return
-    setStatus({ ...status, state: message.state, user: message.user })
+    // A refusal does not mention the user, who is still connected.
+    setStatus({ activity: status.activity, user: status.user, ...message })
   })
   helper.onDisconnect.addListener(() => {
     // Reading lastError tells the browser that the problem was noticed.
@@ -84,20 +85,29 @@ async function send(): Promise<void> {
   const { discord } = await getSettings()
   const [config, texts] = await loadDiscordFiles()
   const activity = describe(await currentTab(), discord, texts)
+  const invite = discord.joinButton && config.button.url ? config.button : null
   const message = {
     type: 'activity',
     activity: {
       ...activity,
       timestamps: { start: await sessionStart() },
-      assets: { large_image: config.largeImage, large_text: config.largeText, small_image: config.smallImage, small_text: config.smallText },
-      ...(discord.joinButton && config.button.url ? { buttons: [config.button] } : {})
+      assets: {
+        large_image: config.largeImage,
+        large_text: invite?.label ?? config.largeText,
+        // Discord never shows people their own button, so the picture opens the invite too.
+        ...(invite ? { large_url: invite.url } : {}),
+        small_image: config.smallImage,
+        small_text: config.smallText
+      },
+      ...(invite ? { buttons: [invite] } : {})
     }
   }
   const text = JSON.stringify(message)
   if (text === sent || !port) return
   sent = text
   port.postMessage(message)
-  setStatus({ ...status, activity })
+  // The helper tells when Discord refuses this one as well.
+  setStatus({ state: status.state === 'refused' ? 'connected' : status.state, user: status.user, activity })
 }
 
 /** Waits until the user has settled on a tab: Discord accepts only a few changes at a time. */

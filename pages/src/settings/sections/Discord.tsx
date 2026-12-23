@@ -9,7 +9,14 @@ const STATUS: Record<DiscordStatus['state'], string> = {
   'no-helper': 'The Discord helper did not start. Install Serpents Browser again to repair it.',
   searching: 'Waiting for the Discord app. Open it on this computer.',
   connected: 'Connected',
-  'wrong-id': 'Discord does not know this application ID'
+  'wrong-id': 'Discord does not know this application ID',
+  refused: 'Discord did not accept the status'
+}
+
+function describeStatus({ state, user, reason }: DiscordStatus): string {
+  if (state === 'refused' && reason) return `${STATUS.refused}: ${reason}`
+  if (state !== 'connected') return STATUS[state]
+  return `Connected${user ? ` as ${user}` : ''}. If nothing shows up there, turn on activity sharing in Discord under User Settings > Activity Privacy.`
 }
 
 function useStatus(): DiscordStatus {
@@ -50,10 +57,10 @@ export function Discord({ settings: { discord } }: { settings: Settings }) {
         </figcaption>
       </figure>
 
-      <Toggle label="Show what I am browsing on Discord" hint={status.state === 'connected' && status.user ? `Connected as ${status.user}` : STATUS[status.state]} value={discord.enabled} onChange={(enabled) => change({ enabled })} />
+      <Toggle label="Show what I am browsing on Discord" hint={describeStatus(status)} value={discord.enabled} onChange={(enabled) => change({ enabled })} />
       <Toggle label="Name every site" hint="Off: friends only see the names of well-known sites, such as YouTube. On: they see the address of any site you open." value={discord.nameEverySite} onChange={(nameEverySite) => change({ nameEverySite })} />
       <Toggle label="Show full page titles" hint="Off: friends see “Watching videos”. On: they see the name of the video." value={discord.fullTitle} onChange={(fullTitle) => change({ fullTitle })} />
-      <Toggle label={`“${config.button.label}” button`} hint="Lets friends open the invite to the server from your profile. Discord shows it to others, not to you." value={discord.joinButton} onChange={(joinButton) => change({ joinButton })} />
+      <Toggle label={`“${config.button.label}” button`} hint="A link to the server in your status. Discord shows the button only to others, but the picture opens the invite too." value={discord.joinButton} onChange={(joinButton) => change({ joinButton })} />
       <Row label="Custom status" hint="Replaces the second line on every site." for={`${id}-status`}>
         <input id={`${id}-status`} class="input" value={discord.customStatus} maxLength={128} placeholder="Changes with the site" onChange={(event) => change({ customStatus: event.currentTarget.value })} />
       </Row>

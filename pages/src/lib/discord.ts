@@ -31,8 +31,10 @@ export interface Activity {
 
 /** What the helper program reports; kept in chrome.storage.session under 'discord'. */
 export interface DiscordStatus {
-  state: 'off' | 'no-id' | 'no-helper' | 'searching' | 'connected' | 'wrong-id'
+  state: 'off' | 'no-id' | 'no-helper' | 'searching' | 'connected' | 'wrong-id' | 'refused'
   user?: string
+  /** What Discord says about an activity it refused. */
+  reason?: string
   activity?: Activity
 }
 

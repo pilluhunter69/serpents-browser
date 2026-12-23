@@ -27,9 +27,10 @@ type request struct {
 
 // report is a message to the browser about the state of the connection.
 type report struct {
-	// State is "searching", "connected" or "wrong-id".
-	State string `json:"state"`
-	User  string `json:"user,omitempty"`
+	// State is "searching", "connected", "wrong-id" or "refused" (with Reason).
+	State  string `json:"state"`
+	User   string `json:"user,omitempty"`
+	Reason string `json:"reason,omitempty"`
 }
 
 // readRequests passes on everything the browser sends. The channel is closed

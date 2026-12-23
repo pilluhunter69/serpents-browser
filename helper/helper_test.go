@@ -187,6 +187,25 @@ func TestStopsWithWrongID(t *testing.T) {
 	}
 }
 
+func TestReportsRefusedActivities(t *testing.T) {
+	s := start(t, 0)
+	s.requests <- request{Type: "connect"}
+	s.show("x")
+	discord := <-s.discords
+	discord.receive(opHandshake)
+	discord.send(opFrame, greeting)
+	s.expect(t, report{State: "searching"})
+	s.expect(t, report{State: "connected", User: "Cobra"})
+	discord.receive(opFrame)
+	discord.send(opFrame, `{"cmd":"SET_ACTIVITY","evt":"ERROR","data":{"code":4000,"message":"details is too short"}}`)
+	s.expect(t, report{State: "refused", Reason: "details is too short"})
+	discord.send(opFrame, `{"cmd":"SET_ACTIVITY","evt":null,"data":{"details":"fine"}}`)
+	s.show("Browsing YouTube")
+	if got := details(discord.receive(opFrame)); got != "Browsing YouTube" {
+		t.Fatal(got)
+	}
+}
+
 func TestAnswersPingAndQuits(t *testing.T) {
 	s := start(t, 0)
 	s.requests <- request{Type: "connect"}

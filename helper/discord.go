@@ -25,11 +25,13 @@ const codeWrongID = 4000
 
 var errWrongID = errors.New("Discord does not know this application ID")
 
-// event is something that happened on the connection: Discord is ready (err is
-// nil), or the connection ended.
+// event is something that happened on the connection: Discord is ready, it does
+// not accept the last activity for the reason in refused, or the connection
+// ended with err.
 type event struct {
-	user string
-	err  error
+	user    string
+	refused string
+	err     error
 }
 
 // client is a connection to the Discord app on this computer.
@@ -113,6 +115,8 @@ func (c *client) readFrames() error {
 			if name, ready := readyUser(text); ready && !greeted {
 				greeted = true
 				c.events <- event{user: name}
+			} else if reason := refusal(text); reason != "" {
+				c.events <- event{refused: reason}
 			}
 		}
 	}
@@ -127,6 +131,23 @@ func closeReason(text []byte) error {
 		return errWrongID
 	}
 	return fmt.Errorf("Discord closed the connection: %s", bytes.TrimSpace(text))
+}
+
+// refusal returns why Discord does not accept what it got, or "" if it does.
+func refusal(text []byte) string {
+	var message struct {
+		Event string `json:"evt"`
+		Data  struct {
+			Message string
+		}
+	}
+	if json.Unmarshal(text, &message) != nil || message.Event != "ERROR" {
+		return ""
+	}
+	if message.Data.Message == "" {
+		return "unknown reason"
+	}
+	return message.Data.Message
 }
 
 // readyUser recognises Discord's greeting and returns the name of the user.

@@ -90,6 +90,10 @@ func (p *presence) disconnect() {
 }
 
 func (p *presence) handle(happened event, retry *time.Timer) {
+	if happened.refused != "" {
+		p.report(report{State: "refused", Reason: happened.refused})
+		return
+	}
 	if happened.err == nil {
 		p.ready, p.unsent = true, p.activity != nil
 		p.report(report{State: "connected", User: happened.user})
