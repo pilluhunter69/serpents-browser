@@ -31,6 +31,32 @@ index baafdd5df45f2bd5d8bad50e70f0727b28a01348..ef8a6939376761df1d9c611b1f35325a
    // No allowed install sites specified, disallow by default.
    if (!global_settings_->install_sources.has_value())
      return false;
+diff --git a/chrome/browser/ui/startup/infobar_utils.cc b/chrome/browser/ui/startup/infobar_utils.cc
+index 1604b96400e94f2b939c1ee91f8679916d034393..7359677f94ff20c859feaf9f1330ce3469e3c3b6 100644
+--- a/chrome/browser/ui/startup/infobar_utils.cc
++++ b/chrome/browser/ui/startup/infobar_utils.cc
+@@ -72,6 +72,12 @@
+ #endif
+ 
+ namespace {
++
++// Serpents Browser offers to be the default browser once, in its welcome
++// window, and afterwards in its settings. It does not ask again at startup, and
++// neither does it ask to be pinned to the taskbar or to open PDF files.
++constexpr bool kAskAtStartup = false;
++
+ bool ShouldShowBadFlagsSecurityWarnings() {
+ #if !BUILDFLAG(IS_CHROMEOS)
+   PrefService* local_state = g_browser_process->local_state();
+@@ -291,7 +297,7 @@ void AddInfoBarsIfNecessary(BrowserWindowInterface* browser,
+ #endif
+ 
+ #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
+-  if (is_web_app ||
++  if (!kAskAtStartup || is_web_app ||
+       startup_command_line.HasSwitch(switches::kNoDefaultBrowserCheck) ||
+       startup_command_line.HasSwitch(switches::kNoFirstRun)) {
+     return;
 diff --git a/components/autofill/core/common/autofill_prefs.cc b/components/autofill/core/common/autofill_prefs.cc
 index 3d8f4cd8a4cdcc9a68d81080221264dc05019f2e..7220f12bf6559137deef5b986c9ce6c4286ad3f1 100644
 --- a/components/autofill/core/common/autofill_prefs.cc
