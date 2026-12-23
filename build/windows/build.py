@@ -94,6 +94,12 @@ def ninja(log, hours, *arguments, show_all=False):
     return TIME_IS_UP if stopped else process.returncode
 
 
+def ninja_twice(*arguments):
+    """Now and then a program fails to start on these machines, so only the second failure counts."""
+    code = ninja(*arguments)
+    return code if code in (0, TIME_IS_UP) else ninja(*arguments)
+
+
 def apply_changes():
     for script in ('apply_patches.py', 'overlay.py'):
         run(sys.executable, SERPENTS / 'build' / script, SOURCE)
@@ -129,7 +135,7 @@ def prepare(*mode):
 def make_part(name, hours):
     """Makes the targets in NAME.ninja and packs all files that are new."""
     started = time.time()
-    code = ninja(f'{name}.log', hours, '-f', f'{name}.ninja', f'serpents_{name}')
+    code = ninja_twice(f'{name}.log', hours, '-f', f'{name}.ninja', f'serpents_{name}')
     print('ninja finished with code', code)
     if name == 'codegen' and code not in (0, TIME_IS_UP):
         sys.exit((ROOT / 'build' / 'errors.txt').read_text(encoding='utf-8'))
@@ -192,7 +198,7 @@ def merge(*folders):
 
 
 def link():
-    code = ninja('link.log', 5, *TARGETS)
+    code = ninja_twice('link.log', 5, *TARGETS)
     (ROOT / 'build' / 'link.status').write_text(str(code), encoding='utf-8')
     log = (ROOT / 'build' / 'link.log').read_text(encoding='utf-8', errors='replace')
     print(len(re.findall(r'^\[\d+/\d+\] CXX ', log, re.M)), 'files were compiled on this machine')
