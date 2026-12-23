@@ -13,6 +13,7 @@
     "typescript": "^5.9.0"
   },
   "dependencies": {
+    "mediabunny": "1.66.8",
     "preact": "^10.27.0"
   }
 }

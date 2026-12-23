@@ -1,0 +1,177 @@
+/**
+ * Turns the recording into something to cut: where a clip can start, how big it
+ * gets, and the finished file. Mediabunny reads and writes the MP4 format.
+ */
+import {
+  BlobSource,
+  BufferTarget,
+  EncodedAudioPacketSource,
+  EncodedPacketSink,
+  EncodedVideoPacketSource,
+  Input,
+  MP4,
+  Mp4OutputFormat,
+  Output,
+  Quality,
+  VideoSampleSink,
+  VideoSampleSource,
+  type InputAudioTrack,
+  type InputTrack,
+  type InputVideoTrack
+} from 'mediabunny'
+import type { Recording } from '../recording'
+
+/** A track of one run, with the time and size of everything in it. */
+interface Strip<T extends InputTrack> {
+  track: T
+  /** What has to be added to the times in the track. */
+  offset: number
+  packets: { time: number; bytes: number; complete: boolean }[]
+}
+
+/** Something that can be stopped, and that tells how far it is, from 0 to 1. */
+interface Work {
+  progress: (done: number) => void
+  signal: AbortSignal
+}
+
+async function strip<T extends InputTrack>(track: T, offset: number): Promise<Strip<T>> {
+  const packets = []
+  for await (const packet of new EncodedPacketSink(track).packets(undefined, undefined, { metadataOnly: true })) {
+    packets.push({ time: packet.timestamp + offset, bytes: packet.byteLength, complete: packet.type === 'key' })
+  }
+  return { track, offset, packets }
+}
+
+export class Material {
+  private constructor(
+    private readonly pictures: Strip<InputVideoTrack>[],
+    private readonly sounds: Strip<InputAudioTrack>[],
+    /** Where a clip can start: at every complete picture. */
+    readonly starts: number[]
+  ) {}
+
+  static async read(recording: Recording): Promise<Material> {
+    const pictures: Strip<InputVideoTrack>[] = []
+    const sounds: Strip<InputAudioTrack>[] = []
+    for (const { init, offset, pieces } of recording.flat()) {
+      const file = new Input({ formats: [MP4], source: new BlobSource(new Blob([init, ...pieces.map(({ data }) => data)])) })
+      const [picture, sound] = [await file.getPrimaryVideoTrack(), await file.getPrimaryAudioTrack()]
+      if (picture) pictures.push(await strip(picture, offset))
+      if (sound) sounds.push(await strip(sound, offset))
+    }
+    const starts = pictures.flatMap(({ packets }) => packets.filter(({ complete }) => complete).map(({ time }) => time))
+    return new Material(pictures, sounds, starts)
+  }
+
+  /** Bytes between two times, without changing anything. */
+  size(from: number, to: number): number {
+    let sum = 0
+    for (const { packets } of [...this.pictures, ...this.sounds]) {
+      for (const { time, bytes } of packets) if (time >= from && time < to) sum += bytes
+    }
+    return sum
+  }
+
+  /** Bits per second for the picture, when the whole file should have this many bytes. */
+  pictureRate(from: number, to: number, bytes: number): number {
+    const sound = this.sounds.reduce((sum, { packets }) => sum + packets.reduce((sum, packet) => sum + (packet.time >= from && packet.time < to ? packet.bytes : 0), 0), 0)
+    return ((bytes - sound) * 8) / (to - from)
+  }
+
+  private during<T extends InputTrack>(strips: Strip<T>[], from: number, to: number): Strip<T>[] {
+    return strips.filter(({ packets }) => packets.some(({ time }) => time >= from && time < to))
+  }
+
+  /** Height of the picture between two times, and whether it stays the same. */
+  height(from: number, to: number): { height: number; same: boolean } {
+    const heights = this.during(this.pictures, from, to).map(({ track }) => track.displayHeight)
+    return { height: Math.max(...heights), same: heights.length === 1 }
+  }
+
+  /** Cuts without touching picture or sound, which takes only a moment. */
+  async cut(from: number, to: number): Promise<Blob> {
+    const [picture] = this.during(this.pictures, from, to)
+    const file = createFile()
+    const target = new EncodedVideoPacketSource((await picture!.track.getCodec())!)
+    file.addVideoTrack(target)
+    const sound = await this.copySound(file, from, to)
+    await file.start()
+    await Promise.all([sound(), copy(picture!, target, from, to).then(() => target.close())])
+    return finish(file)
+  }
+
+  /** Makes the picture again, so that the file gets a certain size or one quality from start to end. */
+  async convert(from: number, to: number, { height, fps, rate }: { height: number; fps: number; rate: number }, { progress, signal }: Work): Promise<Blob> {
+    const pictures = this.during(this.pictures, from, to)
+    const largest = pictures.reduce((a, b) => (b.track.displayHeight > a.track.displayHeight ? b : a)).track
+    const width = Math.round((height * largest.displayWidth) / largest.displayHeight / 2) * 2
+    const file = createFile()
+    const target = new VideoSampleSource({ codec: 'avc', quality: new Quality({ bitrate: Math.round(rate) }), transform: { width, height }, sizeChangeBehavior: 'contain' })
+    file.addVideoTrack(target)
+    const sound = await this.copySound(file, from, to)
+    await file.start()
+    try {
+      await sound()
+      let next = from
+      for (const { track, offset } of pictures) {
+        for await (const picture of new VideoSampleSink(track).samples(from - offset, to - offset)) {
+          signal.throwIfAborted()
+          const time = picture.timestamp + offset
+          // A bit of tolerance, because times of pictures are rounded.
+          if (time >= next - 0.002) {
+            next = Math.max(next + 1 / fps, time)
+            picture.setTimestamp(Math.max(0, time - from))
+            await target.add(picture)
+            progress((time - from) / (to - from))
+          }
+          picture.close()
+        }
+      }
+      target.close()
+      return await finish(file)
+    } catch (error) {
+      await file.cancel()
+      throw error
+    }
+  }
+
+  /** Prepares the sound, which always stays as it is. The result does the copying. */
+  private async copySound(file: Output, from: number, to: number): Promise<() => Promise<void>> {
+    const sounds = this.during(this.sounds, from, to)
+    const codec = await sounds[0]?.track.getCodec()
+    if (!codec) return async () => undefined
+    const target = new EncodedAudioPacketSource(codec)
+    file.addAudioTrack(target)
+    return async () => {
+      for (const sound of sounds) await copy(sound, target, from, to)
+      target.close()
+    }
+  }
+}
+
+const createFile = () => new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
+
+async function finish(file: ReturnType<typeof createFile>): Promise<Blob> {
+  await file.finalize()
+  return new Blob([file.target.buffer!], { type: 'video/mp4' })
+}
+
+async function copy(
+  { track, offset }: Strip<InputTrack>,
+  target: EncodedVideoPacketSource | EncodedAudioPacketSource,
+  from: number,
+  to: number
+): Promise<void> {
+  const sink = new EncodedPacketSink(track)
+  const first = await sink.getKeyPacket(from - offset + 0.0005) ?? (await sink.getFirstKeyPacket())
+  if (!first) return
+  const config = (await (track.isVideoTrack() ? track.getDecoderConfig() : (track as InputAudioTrack).getDecoderConfig())) as VideoDecoderConfig & AudioDecoderConfig
+  for await (const packet of sink.packets(first)) {
+    const time = packet.timestamp + offset
+    if (time >= to) break
+    // Sound can start in the middle of a packet; it begins with the next one.
+    if (time < from - 0.0005) continue
+    await target.add(packet.clone({ timestamp: Math.max(0, time - from) }), { decoderConfig: config })
+  }
+}

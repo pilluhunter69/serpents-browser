@@ -63,7 +63,20 @@ export function About({ settings: { updates } }: { settings: Settings }) {
           Open GitHub
         </a>
       </Row>
-      <OpenRow label="Credits" hint="Serpents Browser is made possible by the Chromium and ungoogled-chromium projects and other open source software." url="chrome://credits" />
+      <OpenRow
+        label="Credits"
+        hint={
+          <>
+            Serpents Browser is made possible by the Chromium and ungoogled-chromium projects and other open source software. The pages, the ad blocker for Twitch and the
+            clip editor use{' '}
+            <a href="licenses.txt" target="_blank">
+              the work of others
+            </a>{' '}
+            too.
+          </>
+        }
+        url="chrome://credits"
+      />
     </>
   )
 }

@@ -1,5 +1,5 @@
 // Counts the ads on the real YouTube, first without and then with uBlock Origin
-// Lite from the web store. Needs the same programs as online.mjs. YouTube does
+// Lite, added in the settings. Needs the same programs as online.mjs. YouTube does
 // not show ads to every computer, so this prints numbers instead of failing.
 //
 //   SERPENTS_BROWSER=path/to/chrome node youtube.mjs
@@ -79,21 +79,19 @@ const app = await start({ online: true })
 await app.change({})
 await round(app, 'without')
 
-const store = await app.browser.newPage()
-await store.goto(`https://chromewebstore.google.com/detail/${BLOCKER}`)
-await sleep(6000)
-const place = await store.evaluate(() => {
-  const box = document.documentElement.lastElementChild.getBoundingClientRect()
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-})
-await store.mouse.click(place.x, place.y)
+const settings = await app.open('settings.html#ads')
+await until(() => settings.evaluate(() => document.querySelector('main .row .btn')?.textContent === 'Add ad blocker'), 'the offer in the settings')
+await settings.click('main .row .btn')
 await sleep(8000)
+screen('question')
 for (const key of ['Tab', 'Return']) {
   execFileSync('xdotool', ['key', key])
   await sleep(300)
 }
 const version = await until(() => app.worker.evaluate((id) => chrome.management.get(id).then((extension) => extension.version, () => null), BLOCKER), 'the blocker', 40)
 console.log('blocker', version)
+await until(() => settings.evaluate(() => document.querySelector('main .row .btn')?.textContent === 'Added'), 'the news in the settings')
+await settings.close()
 await sleep(5000)
 await round(app, 'with')
 await app.stop()

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { useSettings } from '../lib/hooks'
 import type { Settings } from '../lib/settings'
 import { About } from './sections/About'
+import { AdsAndClips } from './sections/AdsAndClips'
 import { Advanced } from './sections/Advanced'
 import { Appearance } from './sections/Appearance'
 import { BrowserSection } from './sections/Browser'
@@ -18,6 +19,7 @@ const SECTIONS: { id: string; name: string; view: FunctionComponent<{ settings: 
   { id: 'new-tab', name: 'New tab', view: NewTabSection },
   { id: 'strip', name: 'Side strip', view: Strip },
   { id: 'browser', name: 'Browser', view: BrowserSection },
+  { id: 'ads', name: 'Ads and clips', view: AdsAndClips },
   { id: 'privacy', name: 'Privacy', view: Privacy },
   { id: 'security', name: 'Security', view: Security },
   { id: 'discord', name: 'Discord', view: Discord },

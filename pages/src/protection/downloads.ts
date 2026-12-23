@@ -27,6 +27,7 @@ export interface Question {
 }
 
 const waiting = new Map<number, () => void>()
+const names = new Map<string, string>()
 
 /** The host of an address, also for files that a page made by itself. */
 const sourceOf = (url: string): string => hostOf(url.replace(/^blob:/, ''))
@@ -81,12 +82,20 @@ export function downloadAnswered(id: number): void {
   waiting.get(id)?.()
 }
 
+/** Saves a file under a name. The listener below has to repeat the name, or the browser forgets it. */
+export async function save(url: string, filename: string): Promise<void> {
+  names.set(url, filename)
+  await chrome.downloads.download({ url, filename })
+}
+
 export function watchDownloads(): void {
   // The download does not finish before "suggest" is called.
   chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+    const filename = names.get(item.url)
+    names.delete(item.url)
     void ask(item)
       .catch(() => undefined)
-      .then(() => suggest())
+      .then(() => suggest(filename ? { filename } : undefined))
     return true
   })
 }

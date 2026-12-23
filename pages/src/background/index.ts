@@ -9,6 +9,7 @@ import { applyToWindow } from './look'
 import { setUpMenus } from './menus'
 import { updatePresence, watchTabs } from './presence'
 import { countBlocked, setTrackerBlocking } from './trackers'
+import { applyToTwitch, serveClips } from './twitch'
 import { scheduleUpdateChecks } from './updates'
 import { serveWebstoreButton } from './webstore'
 
@@ -18,12 +19,14 @@ async function apply(settings: Settings): Promise<void> {
     setTrackerBlocking(settings.privacy.blockTrackers),
     updatePresence(settings),
     scheduleUpdateChecks(settings.updates.check),
+    applyToTwitch(settings),
     applyProtection(settings)
   ])
 }
 
 startProtection()
 serveWebstoreButton()
+serveClips()
 // Private windows have a copy of this script of their own. All the rest is up to the other one.
 if (!chrome.extension.inIncognitoContext) {
   setUpMenus()

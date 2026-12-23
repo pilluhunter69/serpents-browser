@@ -3,6 +3,8 @@
  * Chrome, so this adds one that works here. The browser itself downloads the
  * extension from the store, checks it and asks before adding it.
  */
+import { fileOf } from '../lib/webstore'
+
 interface State {
   installed: boolean
 }
@@ -42,9 +44,7 @@ async function update(): Promise<void> {
 }
 
 button.addEventListener('click', () => {
-  const version = navigator.userAgent.match(/Chrome\/([\d.]+)/)?.[1] ?? ''
-  const request = new URLSearchParams({ response: 'redirect', prodversion: version, acceptformat: 'crx2,crx3', x: `id=${currentId()}&installsource=ondemand&uc` })
-  location.href = `https://clients2.google.com/service/update2/crx?${request}`
+  location.href = fileOf(currentId()!)
 })
 
 // The store changes pages without loading them again.

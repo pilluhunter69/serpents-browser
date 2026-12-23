@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       test:
-        description: What to run, for example youtube.mjs
+        description: What to run, for example youtube.mjs or twitch.mjs
         default: online.mjs
 permissions:
   contents: write
@@ -21,7 +21,7 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: pages/package-lock.json }
       - uses: actions/setup-go@v5
         with: { go-version-file: helper/go.mod, cache: false }
-      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb openbox xdotool imagemagick zstd zip
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb openbox xdotool imagemagick zstd zip ffmpeg
       - run: npm ci --prefix pages && npm ci --prefix test
       - name: Put the browser together
         env: { GH_TOKEN: '${{ github.token }}' }

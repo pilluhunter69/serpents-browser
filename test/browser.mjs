@@ -46,8 +46,11 @@ function page({ host, url }) {
   return `<!doctype html><title>${name}Page of ${host}</title><h1>${host}${url}</h1>${scripts}`
 }
 
-/** With "online" the browser uses the real internet instead of the pretend one. */
-export async function start({ online = false } = {}) {
+/**
+ * With "online" the browser uses the real internet instead of the pretend one.
+ * "answer" can answer requests in place of the pretend one; it returns whether it did.
+ */
+export async function start({ online = false, answer } = {}) {
   const executablePath = process.env.SERPENTS_BROWSER
   if (!executablePath) throw new Error('set SERPENTS_BROWSER to the path of the browser')
   const folder = mkdtempSync(join(tmpdir(), 'serpents-test-'))
@@ -56,6 +59,7 @@ export async function start({ online = false } = {}) {
   const requests = []
   const server = https.createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (request, response) => {
     requests.push(request.headers.host + request.url)
+    if (answer?.(request, response)) return
     if (request.url.endsWith('/tif.mini.txt')) {
       response.setHeader('access-control-allow-origin', '*')
       return response.end(`! A list\n${scamSites.map((site) => `||${site}^`).join('\n')}\n`)

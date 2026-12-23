@@ -29,8 +29,39 @@ await build({
   // Images and fonts are files in the folder, not part of the bundle.
   external: ['/art/*', '/fonts/*']
 })
+// The recorder for clips runs in the worker of Twitch's player, where clips.js puts it as text.
+const recorder = await build({ ...options, entryPoints: [join(root, 'src/clips/recorder.ts')], format: 'iife', write: false })
 // Scripts that run inside websites cannot be modules.
-await build({ ...options, entryPoints: { webstore: join(root, 'src/webstore/index.ts'), check: join(root, 'src/check/index.ts') }, outdir: out, format: 'iife' })
+await build({
+  ...options,
+  entryPoints: {
+    webstore: join(root, 'src/webstore/index.ts'),
+    check: join(root, 'src/check/index.ts'),
+    clips: join(root, 'src/clips/player.ts'),
+    'clips-bridge': join(root, 'src/clips/bridge.ts'),
+    'clip-editor': join(root, 'src/clips/editor/index.tsx')
+  },
+  outdir: out,
+  format: 'iife',
+  jsx: 'automatic',
+  jsxImportSource: 'preact',
+  loader: { '.css': 'text' },
+  define: { RECORDER: JSON.stringify(recorder.outputFiles[0].text) }
+})
+cpSync(join(root, 'vendor/twitch-ads/vaft.user.js'), join(out, 'twitch-ads.js'))
+
+// Work of others in these files, with the licenses that have to come with it.
+const versionOf = (name) => JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8')).version
+const others = [
+  ['TwitchAdSolutions (twitch-ads.js)', 'https://github.com/ryanbr/TwitchAdSolutions', 'vendor/twitch-ads/LICENSE'],
+  [`Mediabunny ${versionOf('mediabunny')} (part of clip-editor.js)`, 'https://github.com/Vanilagy/mediabunny', 'node_modules/mediabunny/LICENSE'],
+  [`Preact ${versionOf('preact')}`, 'https://github.com/preactjs/preact', 'node_modules/preact/LICENSE'],
+  ['Pirata One (font)', 'https://fonts.google.com/specimen/Pirata+One', '../assets/fonts/PirataOne-OFL.txt']
+]
+writeFileSync(
+  join(out, 'licenses.txt'),
+  others.map(([name, source, license]) => `${name}\n${source}\n\n${readFileSync(join(root, license), 'utf8').trim()}\n`).join(`\n${'='.repeat(78)}\n\n`)
+)
 
 cpSync(join(root, 'public'), out, { recursive: true })
 cpSync(join(root, '../assets/logos'), join(out, 'art'), { recursive: true })

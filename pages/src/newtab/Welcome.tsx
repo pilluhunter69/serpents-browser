@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { Toggle } from '../components/controls'
 import { updateSettings, type Settings } from '../lib/settings'
 import { openPage } from '../lib/sites'
+import { AdBlocker } from '../settings/AdBlocker'
 
 const STEPS = [
   { text: 'Bring bookmarks and passwords from another browser', action: 'Import', url: chrome.runtime.getURL('settings.html#import') },
@@ -34,6 +35,7 @@ export function Welcome({ discord }: { discord: Settings['discord'] }) {
             </button>
           </div>
         ))}
+        <AdBlocker label="Block ads on YouTube and other sites" />
         <Toggle
           label="Show on Discord what I am browsing"
           hint="Friends see for example “Browsing YouTube”. Private windows are never shown."
