@@ -113,10 +113,23 @@ index bd2a07c23d32c101ba6af616c107bf57c7bd78fe..1142a535c873581f5afbc5e2d2dd0a6c
      "context_menu_helpers.h",
      "context_menu_matcher.cc",
 diff --git a/chrome/browser/extensions/api/downloads/downloads_api.cc b/chrome/browser/extensions/api/downloads/downloads_api.cc
-index bc8582a0c8ac3846333150a74b8433cc48a7b15d..b3c4aed1fd616fc14db246eb1a2aee9d66037700 100644
+index bc8582a0c8ac3846333150a74b8433cc48a7b15d..efe8573c8959e77aea7a96a9bd2c8a94266611f8 100644
 --- a/chrome/browser/extensions/api/downloads/downloads_api.cc
 +++ b/chrome/browser/extensions/api/downloads/downloads_api.cc
-@@ -1022,8 +1022,10 @@ class ExtensionDownloadsEventRouterData : public base::SupportsUserData::Data {
+@@ -928,8 +928,11 @@ class ExtensionDownloadsEventRouterData : public base::SupportsUserData::Data {
+         // Do not use filename if another determiner has already overridden the
+         // filename and they take precedence. Extensions that were installed
+         // later take precedence over previous extensions.
++        // Without a suggestion, |conflict_action| is kNone. That must not take
++        // away the name that the extension asked for that started the download.
+         if (!filename.empty() ||
+-            (conflict_action != downloads::FilenameConflictAction::kUniquify)) {
++            (conflict_action != downloads::FilenameConflictAction::kUniquify &&
++             conflict_action != downloads::FilenameConflictAction::kNone)) {
+           WarningSet warnings;
+           ExtensionId winner_extension_id;
+           ExtensionDownloadsEventRouter::DetermineFilenameInternal(
+@@ -1022,8 +1025,10 @@ class ExtensionDownloadsEventRouterData : public base::SupportsUserData::Data {
        weak_ptr_factory_;
  };
  

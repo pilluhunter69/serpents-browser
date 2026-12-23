@@ -133,7 +133,7 @@ test('side strip', async (t) => {
 
 test('settings page', async (t) => {
   const tab = await app.open('settings.html')
-  for (const name of ['appearance', 'new-tab', 'strip', 'browser', 'privacy', 'discord', 'import', 'advanced', 'about']) {
+  for (const name of ['appearance', 'new-tab', 'strip', 'browser', 'ads', 'privacy', 'discord', 'import', 'advanced', 'about']) {
     await tab.evaluate((name) => (location.hash = name), name)
     await sleep(300)
     await app.shot(tab, `settings-${name}`)

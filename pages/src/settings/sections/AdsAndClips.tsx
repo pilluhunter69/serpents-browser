@@ -6,7 +6,7 @@ import { AdBlocker } from '../AdBlocker'
 export function AdsAndClips({ settings: { twitch } }: { settings: Settings }) {
   return (
     <>
-      <AdBlocker label="Ads on YouTube and other sites" hint="Adds uBlock Origin Lite from the Chrome Web Store. It is free and keeps itself up to date." />
+      <AdBlocker label="Block ads on YouTube and other sites" hint="Adds uBlock Origin Lite from the Chrome Web Store. It is free and keeps itself up to date." />
       <Toggle
         label="Block ads on Twitch"
         hint="Shows the stream without its ad breaks. The picture can be less sharp while an ad would run. Reload open Twitch tabs after a change."

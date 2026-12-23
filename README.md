@@ -13,6 +13,8 @@ Chromium. It runs the same websites and extensions as Chrome.
 - Black and gray everywhere, with a theme, accent color and compact mode in settings
 - Discord Rich Presence, with a button to join the server
 - Blocks requests to well-known trackers, and does not report to Google
+- Blocks ads on Twitch, and adds an ad blocker for all other sites with one click
+- Clip button on Twitch that saves the last part of a stream as a video
 - Warns about scam sites, fake addresses and fake login pages, and asks before it
   downloads programs from unknown sites
 - Saves memory by putting unused tabs to sleep
@@ -63,6 +65,23 @@ the list. All of this can be switched off and tried out in **Settings > Security
 No browser can recognize every scam. Take care with links from strangers, and never
 paste code or run a program because somebody told you to.
 
+## Ads and clips
+
+All of this is in **Settings > Ads and clips**.
+
+- **YouTube and other sites:** the button adds
+  [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) from the Chrome Web
+  Store. It is also in the welcome window. The store keeps it up to date.
+- **Twitch:** ads are part of the stream there, so the browser gets the stream from Twitch
+  again without them. While an ad would run, the picture can be less sharp, and a small
+  notice says *Blocking ads*. Twitch works against this, so ads can come back until the
+  next version of the browser.
+- **Clips:** the scissors on the player open the last 60 seconds of what you watched. Drag
+  the ends, then save it. The file has the quality of the stream. If it gets bigger than
+  the 20 MB that Discord takes without Nitro, there is also a smaller one. A clip is a
+  video on your computer and not a link on Twitch, so it also works where the streamer
+  switched clips off.
+
 ## Discord Rich Presence
 
 Works as soon as the Discord app is open on the same computer. The switch is in
@@ -92,6 +111,7 @@ Assets**, and put its Application ID into `pages/public/config/discord.json`.
 | Names protected against imitation | `pages/public/config/protection.json` |
 | Well-known sites | `python3 build/update_sites.py` gets the newest list |
 | New tab, side strip and settings pages | `pages/src` |
+| Ad blocker for Twitch | `pages/vendor/twitch-ads` |
 | Tabs, toolbar and window | `patches/serpents` |
 
 [docs/BUILD.md](docs/BUILD.md) explains how to build it, and
@@ -108,4 +128,7 @@ come from the [Chrome UX Report](https://developer.chrome.com/docs/crux) by Goog
 The browser downloads the list of scam sites from
 [HaGeZi's DNS blocklists](https://github.com/hagezi/dns-blocklists) (GPL 3.0). It is not
 part of this project.
+The ad blocker for Twitch is [TwitchAdSolutions](https://github.com/ryanbr/TwitchAdSolutions)
+(MIT, in `pages/vendor`), and clips are cut with
+[Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL 2.0).
 Logos and the name belong to the Serpents.

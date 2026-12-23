@@ -65,6 +65,27 @@ All of it is in `pages/src/protection`, with an overview in `index.ts`.
 
 `test/protection.test.mjs` tries all of it with pretend sites.
 
+## Twitch
+
+`pages/src/background/twitch.ts` runs up to three scripts on Twitch, depending on the
+settings:
+
+- **`twitch-ads.js`** is `pages/vendor/twitch-ads/vaft.user.js`, the work of others. The
+  README next to it says how to update it.
+- **`clips.js`** (`src/clips/player.ts`) puts the clip button on the player. Twitch plays
+  its streams in a worker, so this script also puts a recorder in front of the worker's own
+  code (`recorder.ts`). The recorder keeps a copy of the last pieces of video and sound that
+  the player hands to the browser.
+- **`clips-bridge.js`** (`bridge.ts`) passes on two wishes to the background script: loading
+  the editor, and saving a finished clip.
+
+The editor (`src/clips/editor`) only loads when somebody presses the button. A clip is cut
+out without touching picture and sound, so it takes a moment and starts at a complete
+picture. Only if the quality of the stream changed in between, or for the smaller file, the
+picture is made again.
+
+`test/clips.test.mjs` tries this with a pretend Twitch, `test/twitch.mjs` with the real one.
+
 ## Discord
 
 A page cannot reach the Discord app, so the browser starts `serpents-helper`, a
