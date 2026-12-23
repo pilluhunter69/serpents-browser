@@ -21,11 +21,11 @@ from pathlib import Path
 
 TARGETS = ['chrome']
 OBJECT = re.compile(r'\.(o|obj)$')
-# Outputs other compile steps need first: generated sources and Rust libraries.
-CODEGEN = re.compile(r'\.(h|hh|hpp|inc|rlib|rmeta|cc|cpp|c|json|pak|ts|js)$')
-# Made from a file that a program made of all of V8 writes. The last machine
-# does this, because it has all of V8 anyway.
-LATE = re.compile(r'(^|[/\\])embedded\.(o|obj)$')
+# Outputs other compile steps need first. Rust libraries are not among them, and
+# wait for all C++ code they use: the last machine makes them, because it has that.
+CODEGEN = re.compile(r'\.(h|hh|hpp|inc|cc|cpp|c|json|pak|ts|js)$')
+# Written by a program that is made of all of V8, so for the last machine too.
+LATE = re.compile(r'(^|[/\\])embedded\.(cc|o|obj)$')
 # Folders with files that are made from each other.
 TOGETHER = re.compile(r'gen/(third_party/devtools-frontend|ui/webui/resources|chrome/browser/resources/[^/]+)/')
 
@@ -51,8 +51,6 @@ def is_in_part(name, count, index):
 def group(path):
     """Files that are likely made together have the same group and go to the same machine."""
     path = path.replace('\\', '/')
-    if path.endswith(('.rlib', '.rmeta')):
-        return 'rust'
     together = TOGETHER.match(path)
     return together[0] if together else path.rpartition('/')[0]
 
@@ -62,7 +60,7 @@ def codegen(out, ninja, count=1, index=0):
     missing = [p for p in inputs if p.startswith('../') and not (out / p).exists()]
     print(f'{len(missing)} source files are missing', *missing[:50], sep='\n  ')
     keep = [p for p in inputs
-            if p.startswith(('gen/', 'gen\\', 'obj/', 'obj\\')) and CODEGEN.search(p)]
+            if p.startswith(('gen/', 'gen\\', 'obj/', 'obj\\')) and CODEGEN.search(p) and not LATE.search(p)]
     print(f'{len(keep)} generated files in total')
     write_phony(out, 'codegen', [p for p in keep if is_in_part(group(p), count, index)])
 

@@ -31,14 +31,11 @@ def prepare(source, out, ninja):
     (source / 'src' / 'BUILD.gn').write_text('')
     python = f'"{sys.executable}"'
     compile_command = 'cl /nologo /showIncludes /I. /c $in /Fo$out' if windows else 'g++ -I. -MD -MF $out.d -c $in -o $out'
-    # Not a real one: what matters is that it is made late, from a file without the usual endings.
-    late_command = 'cl /nologo /c /Tp$in /Fo$out' if windows else 'g++ -x c++ -c $in -o $out'
     link = 'link /nologo /entry:main /subsystem:console $in libcmt.lib /out:$out' if windows else 'g++ $in -o $out'
     lines = ['ninja_required_version = 1.7.2',
              f'rule generate\n  command = {python} ../../src/generate.py $target $in\n  description = ACTION $target\n  restat = 1',
              f'rule cxx\n  command = {compile_command}\n  description = CXX $out\n' +
              ('  deps = msvc' if windows else '  depfile = $out.d\n  deps = gcc'),
-             f'rule late\n  command = {late_command}\n  description = CXX $out',
              f'rule link\n  command = {link}\n  description = LINK $out',
              f'rule copy\n  command = {python} -c "import shutil, sys; shutil.copy(*sys.argv[1:])" $in $out\n  description = COPY $out',
              f'rule run\n  command = {python} -c "import subprocess, sys; open(sys.argv[2], \'w\').write(\'int embedded() {{ return %d; }}\' % subprocess.call([sys.argv[1]]))" ./$in $out\n  description = RUN $out']
@@ -67,7 +64,8 @@ def prepare(source, out, ninja):
             objects.append(f'obj/part{part}/file{number}.obj')
     (source / 'src' / 'main.cc').write_text('int main() { return 0; }\n')
     lines += ['build obj/main.obj: cxx ../../src/main.cc', f'build writer.exe: link obj/main.obj {" ".join(objects)}',
-              'build gen/v8/embedded.S: run writer.exe', 'build obj/v8/embedded.obj: late gen/v8/embedded.S',
+              'build gen/v8/embedded.S: run writer.exe', 'build gen/v8/embedded.cc: copy gen/v8/embedded.S',
+              'build obj/v8/embedded.obj: cxx gen/v8/embedded.cc',
               f'build chrome.exe: link obj/main.obj obj/v8/embedded.obj {" ".join(objects)}',
               *(f'build {name}: copy chrome.exe' for name in ('setup.exe', 'chrome.7z', 'mini_installer.exe')),
               'build chrome: phony chrome.exe', 'build mini_installer: phony mini_installer.exe setup.exe chrome.7z', 'default chrome']
