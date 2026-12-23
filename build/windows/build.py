@@ -4,10 +4,12 @@
   build.py prepare [fast]     download the source code, apply all patches and
                               create the build files. "fast" skips the slow
                               whole-program optimisation (for test builds).
-  build.py codegen            everything that is not a compile step
-  build.py own                the files this project changes, to see mistakes early
-  build.py shard COUNT INDEX  one part of all object files
-  build.py merge DIR          join the parts in DIR
+                              "tryout" makes a tiny project instead, to try the
+                              steps below within minutes.
+  build.py codegen COUNT I    part I of everything that is not a compile step
+  build.py own [strict]       the files this project changes, to see mistakes early
+  build.py shard COUNT I      part I of all object files
+  build.py merge DIR...       join the parts in DIR
   build.py update             apply changed patches to an earlier build
   build.py link               whatever is left: the browser and its installer
   build.py collect DIR        copy the finished browser to DIR
@@ -23,6 +25,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import time
 from pathlib import Path
 
@@ -38,6 +41,7 @@ TEST_DATA = ['third_party/blink/web_tests', 'chrome/test/data', 'content/test/da
              'third_party/dawn/test', 'third_party/dawn/webgpu-cts', 'third_party/webrtc/resources']
 BLOCK = 100 * 1000**2
 CHUNK_BLOCKS = 40
+SPECIAL_NAMES = 'build/special_names.tar'
 TIME_IS_UP = 'time is up'
 ERROR = re.compile(r'^FAILED|error:|error C\d|fatal error|lld-link: error|: error: ')
 
@@ -97,6 +101,9 @@ def apply_changes():
 
 def prepare(*mode):
     """Runs the first half of the base project's build script, with our changes in between."""
+    if 'tryout' in mode:
+        import tryout
+        return tryout.prepare(SOURCE, OUT, NINJA)
     text = (ROOT / 'build.py').read_text(encoding='utf-8')
     middle = text.index('    # Check if rust-toolchain folder has been populated\n')
     end = text.index('    # Ninja commandline\n')
@@ -119,38 +126,46 @@ def prepare(*mode):
     run(sys.executable, 'prepare_serpents.py', '--ci', cwd=ROOT)
 
 
-def codegen():
-    shards.codegen(OUT, NINJA)
-    # When the time is up, the next machines make the rest themselves.
-    if ninja('codegen.log', 3.5, '-f', 'codegen.ninja', 'serpents_codegen') not in (0, TIME_IS_UP):
-        print((ROOT / 'build' / 'errors.txt').read_text(encoding='utf-8'))
-        sys.exit('code generation failed')
+def make_part(name, hours):
+    """Makes the targets in NAME.ninja and packs all files that are new."""
+    started = time.time()
+    code = ninja(f'{name}.log', hours, '-f', f'{name}.ninja', f'serpents_{name}')
+    print('ninja finished with code', code)
+    part = ROOT / 'build' / 'part'
+    part.mkdir(exist_ok=True)
+    files = [(file.stat().st_mtime_ns, file.relative_to(OUT).as_posix()) for file in OUT.rglob('*')
+             if file.suffix != '.ninja' and file.is_file() and file.stat().st_mtime > started - 1]
+    print(len(files), 'new files')
+    (part / 'files.txt').write_text(''.join(f'{date} {file}\n' for date, file in files), encoding='utf-8')
+    names = ROOT / 'build' / 'names.txt'
+    names.write_text(''.join(f'{file}\n' for _, file in files), encoding='utf-8')
+    compress([TAR, '-cf', '-', '--format=pax', '-C', OUT, '-T', names], part / 'part.tar.zst')
+    shutil.copy2(ROOT / 'build' / 'errors.txt', part)
 
 
-def own():
+def codegen(count, index):
+    ninja('update.log', 1, 'build.ninja')
+    shards.codegen(OUT, NINJA, int(count), int(index))
+    make_part('codegen', 4)
+
+
+def own(*mode):
     ninja('own.log', 1, 'build.ninja')
-    ninja('own.log', 1, *shards.own_targets(OUT, NINJA), show_all=True)
+    if ninja('own.log', 2, *shards.own_targets(OUT, NINJA), show_all=True) != 0 and 'strict' in mode:
+        sys.exit('some of our own files do not compile')
 
 
 def shard(count, index):
     ninja('update.log', 1, 'build.ninja')
     shards.split(OUT, NINJA, int(count), int(index))
-    started = time.time()
-    code = ninja('shard.log', 5, '-f', 'shard.ninja', 'serpents_shard')
-    print('ninja finished with code', code)
-    part = ROOT / 'build' / 'part'
-    part.mkdir(exist_ok=True)
-    files = [file.relative_to(OUT).as_posix() for file in OUT.rglob('*')
-             if file.suffix != '.ninja' and file.is_file() and file.stat().st_mtime > started - 1]
-    (part / 'files.txt').write_text('\n'.join(files) + '\n', encoding='utf-8')
-    print(len(files), 'new files')
-    compress([TAR, '-cf', '-', '--format=pax', '-C', OUT, '-T', part / 'files.txt'], part / 'part.tar.zst')
-    shutil.copy2(ROOT / 'build' / 'errors.txt', part)
+    make_part('shard', 5)
 
 
-def merge(folder):
-    records = []
-    for archive in sorted(Path(folder).glob('*/part.tar.zst')):
+def merge(*folders):
+    """Joins the parts in these folders. Some files were made on more than one machine.
+    The oldest date counts, so that nothing made from them looks out of date."""
+    dates, owners, records = {}, {}, []
+    for archive in sorted(archive for folder in folders for archive in Path(folder).glob('*/part.tar.zst')):
         kept = archive.parent / 'records'
         kept.mkdir()
         extract(archive, OUT)
@@ -159,14 +174,26 @@ def merge(folder):
                 shutil.move(OUT / name, kept / name)
         records.append(kept)
         archive.unlink()
-    shutil.copy2(ROOT / 'build' / 'ninja_log.before', OUT / '.ninja_log')
-    shutil.copy2(ROOT / 'build' / 'ninja_deps.before', OUT / '.ninja_deps')
-    shards.merge(OUT, records)
+        for line in (archive.parent / 'files.txt').read_text(encoding='utf-8').splitlines():
+            date, name = line.split(' ', 1)
+            dates.setdefault(name, []).append((int(date), kept))
+    several = {name: min(places, key=lambda place: place[0]) for name, places in dates.items()
+               if len(places) > 1 and not name.startswith('.ninja_')}
+    for name, (date, place) in several.items():
+        os.utime(OUT / name, ns=(date, date))
+        owners[name] = place
+    print(len(several), 'files were made on more than one machine')
+    for name in ('log', 'deps'):
+        if (ROOT / 'build' / f'ninja_{name}.before').exists():
+            shutil.copy2(ROOT / 'build' / f'ninja_{name}.before', OUT / f'.ninja_{name}')
+    shards.merge(OUT, records, owners)
 
 
 def link():
     code = ninja('link.log', 5, *TARGETS)
     (ROOT / 'build' / 'link.status').write_text(str(code), encoding='utf-8')
+    log = (ROOT / 'build' / 'link.log').read_text(encoding='utf-8', errors='replace')
+    print(len(re.findall(r'^\[\d+/\d+\] CXX ', log, re.M)), 'files were compiled on this machine')
 
 
 def collect(folder):
@@ -201,6 +228,8 @@ def files_to_keep():
         is_test_data = (os.path.normcase(folder) + os.sep).startswith(test_data)
         for name in names:
             path = os.path.join(folder, name)
+            if path == os.path.join(ROOT, *SPECIAL_NAMES.split('/')):
+                continue
             if not is_test_data or os.path.normcase(path) in read_by_gn:
                 yield os.path.relpath(path, ROOT).replace(os.sep, '/')
 
@@ -212,8 +241,15 @@ def pack(folder):
     for name in ('log', 'deps'):
         if (OUT / f'.ninja_{name}').exists():
             shutil.copy2(OUT / f'.ninja_{name}', ROOT / 'build' / f'ninja_{name}.before')
+    names = [*files_to_keep(), SPECIAL_NAMES]
+    # Windows' own tar cannot read names with other letters than these from a list.
+    with tarfile.open(ROOT / SPECIAL_NAMES, 'w') as special:
+        for name in names:
+            if not name.isascii():
+                print('packed separately:', ascii(name))
+                special.add(ROOT / name, name)
     listing = folder / 'files.txt'
-    listing.write_text('\n'.join(files_to_keep()) + '\n', encoding='utf-8')
+    listing.write_text(''.join(f'{name}\n' for name in names if name.isascii()), encoding='utf-8')
     whole = folder / 'tree.tar.zst'
     compress([TAR, '-cf', '-', '--format=pax', '-C', ROOT, '-T', listing], whole)
     listing.unlink()
@@ -242,6 +278,8 @@ def unpack(folder):
             piece.unlink()
     extract(whole, ROOT)
     whole.unlink()
+    with tarfile.open(ROOT / SPECIAL_NAMES) as special:
+        special.extractall(ROOT, filter='tar')
 
 
 if __name__ == '__main__':

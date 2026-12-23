@@ -1,0 +1,38 @@
+name: Continue a Windows build
+description: Sets up the machine and brings back what earlier jobs or an earlier run made
+inputs:
+  tree:
+    description: '"prepared" or "state"'
+    default: prepared
+  run:
+    description: Run to take the tree from (empty for this one). The current changes are applied to it.
+    default: ''
+  parts:
+    description: 'Kinds of parts to add, for example "codegen part"'
+    default: ''
+  parts-run:
+    description: Run to take the parts from (empty for this one)
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with: { python-version: '3.12' }
+    - shell: pwsh
+      run: serpents/build/windows/setup.ps1
+    - uses: ./serpents/.github/actions/load-tree
+      with: { name: '${{ inputs.tree }}', run: '${{ inputs.run }}' }
+    - shell: pwsh
+      run: python $env:BUILD unpack "$env:GITHUB_WORKSPACE\tree"
+    - if: inputs.run != ''
+      shell: pwsh
+      run: python $env:BUILD update
+    - if: inputs.parts != ''
+      shell: bash
+      run: |
+        for kind in ${{ inputs.parts }}; do
+          bash serpents/build/fetch.sh "${{ inputs.parts-run || github.run_id }}" "$kind-*" "parts/$kind"
+        done
+    - if: inputs.parts != ''
+      shell: pwsh
+      run: python $env:BUILD merge @((Get-ChildItem parts -Directory).FullName)

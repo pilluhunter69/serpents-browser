@@ -1,5 +1,5 @@
 # Prepares a Windows machine: Python packages, the Windows SDK, and a checkout of
-# the base project in C:\b with this project inside it.
+# the base project in D:\b with this project inside it.
 $ErrorActionPreference = 'Stop'
 $settings = @{}
 Get-Content serpents/build/base.env | Where-Object { $_ -match '^(\w+)=(.+)$' } | ForEach-Object { $settings[$Matches[1]] = $Matches[2] }
@@ -8,9 +8,9 @@ Get-Content serpents/build/base.env | Where-Object { $_ -match '^(\w+)=(.+)$' } 
 git config --global core.autocrlf false
 git config --global core.longpaths true
 git clone -q --depth 1 --recurse-submodules --shallow-submodules --branch $settings.WINDOWS_BASE_TAG `
-  https://github.com/ungoogled-software/ungoogled-chromium-windows.git C:\b
+  https://github.com/ungoogled-software/ungoogled-chromium-windows.git D:\b
 if ($LASTEXITCODE) { throw 'could not download the base project' }
-Copy-Item -Recurse serpents C:\b\serpents
+Copy-Item -Recurse serpents D:\b\serpents
 python -m pip install -q httplib2==0.22.0 clang==21.1.7
 if ($LASTEXITCODE) { throw 'could not install the Python packages' }
 
@@ -29,3 +29,6 @@ $started = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
 if ($LASTEXITCODE) { throw 'could not ask when this run started' }
 "SERPENTS_TIME=$([DateTimeOffset]::Parse($started).ToUnixTimeSeconds())" >> $env:GITHUB_ENV
 Get-PSDrive C, D | Format-Table Name, Used, Free
+# Checking hundreds of thousands of small files for viruses takes longer than making them.
+Add-MpPreference -ExclusionPath D:\b, D:\a -ErrorAction Continue
+Get-MpPreference | Format-List DisableRealtimeMonitoring, ExclusionPath
