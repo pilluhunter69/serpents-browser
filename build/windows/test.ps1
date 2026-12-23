@@ -102,6 +102,8 @@ Check 'and leaves nothing in the temporary folder' (-not (Get-ChildItem $env:TEM
 $versionFile = "$resources\serpents\version.json"
 $newest = Get-Content $versionFile -Raw
 Set-Content $versionFile '{"version":"an older one"}'
+# Stopping the browser above looked like a crash, and after one it does not open the tabs by itself.
+Remove-Item "$env:LOCALAPPDATA\Serpents Browser\User Data" -Recurse -Force
 Start-Process $browser 'https://example.org/ https://example.com/'
 Start-Sleep 12
 $update = Start-Process $Installer -PassThru

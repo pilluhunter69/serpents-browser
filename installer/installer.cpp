@@ -135,7 +135,7 @@ std::wstring ApplicationFolder() {
 }
 
 struct Program {
-  DWORD id;
+  DWORD id = 0;
   Handle process;
 };
 
@@ -250,9 +250,34 @@ DWORD Install() {
 }
 
 // Opens the browser, with the tabs it had before if it was closed for the update.
-void OpenBrowser(bool same_tabs) {
+Program OpenBrowser(bool same_tabs) {
   const std::wstring folder = ApplicationFolder();
-  ShellExecuteW(nullptr, L"open", (folder + L"\\chrome.exe").c_str(), same_tabs ? L"--restore-last-session" : nullptr, folder.c_str(), SW_SHOWNORMAL);
+  const std::wstring file = folder + L"\\chrome.exe";
+  SHELLEXECUTEINFOW call = {};
+  call.cbSize = sizeof(call);
+  call.fMask = SEE_MASK_NOCLOSEPROCESS;
+  call.lpFile = file.c_str();
+  call.lpParameters = same_tabs ? L"--restore-last-session" : nullptr;
+  call.lpDirectory = folder.c_str();
+  call.nShow = SW_SHOWNORMAL;
+  if (!ShellExecuteExW(&call) || !call.hProcess) {
+    return {};
+  }
+  const DWORD id = GetProcessId(call.hProcess);
+  AllowSetForegroundWindow(id);
+  return {id, Handle(call.hProcess)};
+}
+
+BOOL CALLBACK IsNotItsWindow(HWND window, LPARAM program) {
+  DWORD id = 0;
+  GetWindowThreadProcessId(window, &id);
+  return id != static_cast<DWORD>(program) || !IsWindowVisible(window);
+}
+
+// Returns whether there is nothing to wait for anymore: its window is there, or it ended.
+bool HasOpened(const Program& program) {
+  return !program.process || !EnumWindows(&IsNotItsWindow, static_cast<LPARAM>(program.id)) ||
+         WaitForSingleObject(program.process.get(), 0) == WAIT_OBJECT_0;
 }
 
 DWORD WINAPI InstallThread(void* window) {
@@ -331,7 +356,11 @@ class SetupWindow {
         return 0;
       case WM_TIMER:
         if (wparam == kCloseTimer) {
-          DestroyWindow(window);
+          // Closing earlier would bring some other program to the front.
+          const ULONGLONG waited = GetTickCount64() - finished_;
+          if (waited > 30000 || (waited > 1200 && HasOpened(browser_))) {
+            DestroyWindow(window);
+          }
         } else {
           InvalidateRect(window, nullptr, FALSE);
         }
@@ -340,8 +369,9 @@ class SetupWindow {
         result_ = static_cast<DWORD>(wparam);
         if (IsSuccess(result_)) {
           state_ = State::kDone;
-          OpenBrowser(was_open_);
-          SetTimer(window, kCloseTimer, 1200, nullptr);
+          browser_ = OpenBrowser(was_open_);
+          finished_ = GetTickCount64();
+          SetTimer(window, kCloseTimer, 100, nullptr);
         } else {
           state_ = State::kFailed;
           KillTimer(window, kFrameTimer);
@@ -521,6 +551,8 @@ class SetupWindow {
   bool was_open_ = false;
   DWORD result_ = ERROR_CANCELLED;
   ULONGLONG started_ = 0;
+  ULONGLONG finished_ = 0;
+  Program browser_;
   std::unique_ptr<Gdiplus::Image> picture_;
 };
 

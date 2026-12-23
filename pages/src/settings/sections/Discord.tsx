@@ -53,7 +53,7 @@ export function Discord({ settings: { discord } }: { settings: Settings }) {
       <Toggle label="Show what I am browsing on Discord" hint={status.state === 'connected' && status.user ? `Connected as ${status.user}` : STATUS[status.state]} value={discord.enabled} onChange={(enabled) => change({ enabled })} />
       <Toggle label="Name every site" hint="Off: friends only see the names of well-known sites, such as YouTube. On: they see the address of any site you open." value={discord.nameEverySite} onChange={(nameEverySite) => change({ nameEverySite })} />
       <Toggle label="Show full page titles" hint="Off: friends see “Watching videos”. On: they see the name of the video." value={discord.fullTitle} onChange={(fullTitle) => change({ fullTitle })} />
-      <Toggle label={`“${config.button.label}” button`} hint="Lets friends open the invite to the server from your profile." value={discord.joinButton} onChange={(joinButton) => change({ joinButton })} />
+      <Toggle label={`“${config.button.label}” button`} hint="Lets friends open the invite to the server from your profile. Discord shows it to others, not to you." value={discord.joinButton} onChange={(joinButton) => change({ joinButton })} />
       <Row label="Custom status" hint="Replaces the second line on every site." for={`${id}-status`}>
         <input id={`${id}-status`} class="input" value={discord.customStatus} maxLength={128} placeholder="Changes with the site" onChange={(event) => change({ customStatus: event.currentTarget.value })} />
       </Row>
