@@ -20,6 +20,16 @@ function Keys($keys, $seconds = 2) {
   Start-Sleep $seconds
 }
 
+Add-Type -Namespace Native -Name Mouse -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, System.UIntPtr extra);
+'@
+function Click($x, $y) {
+  [Native.Mouse]::SetCursorPos($x, $y) | Out-Null
+  [Native.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+  [Native.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+}
+
 $defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
 if (Test-Path $defender) {
   & $defender -SignatureUpdate | Out-Null
@@ -87,6 +97,29 @@ Start-Sleep 2
 $again = Start-Process $Installer '/silent' -PassThru -Wait
 Check 'installing again without a window works' ($again.ExitCode -eq 0) "(code $($again.ExitCode))"
 Check 'and leaves nothing in the temporary folder' (-not (Get-ChildItem $env:TEMP -Filter 'Serpents Browser {*'))
+
+# Updates are downloaded with the browser itself, so it is usually open.
+$versionFile = "$resources\serpents\version.json"
+$newest = Get-Content $versionFile -Raw
+Set-Content $versionFile '{"version":"an older one"}'
+Start-Process $browser 'https://example.org/ https://example.com/'
+Start-Sleep 12
+$update = Start-Process $Installer -PassThru
+Start-Sleep 4
+Shot 'installer-asks'
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+Click ($screen.Left + ($screen.Width - 520) / 2 + 204) ($screen.Top + ($screen.Height - 320) / 2 + 281)
+Start-Sleep 2
+Shot 'installer-updates'
+$update.WaitForExit(300000) | Out-Null
+Check 'an update works while the browser is open' ($update.ExitCode -eq 0) "(code $($update.ExitCode))"
+Check 'and replaces the files' ((Get-Content $versionFile -Raw) -eq $newest)
+Start-Sleep 10
+Shot 'after-update'
+$titles = Get-Process chrome -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | ForEach-Object MainWindowTitle
+Check 'the browser opens again with the same tabs' ("$titles" -like 'Example Domain*') "($titles)"
+Get-Process chrome, serpents-helper -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 2
 
 $remove = Get-ChildItem $application -Recurse -Filter setup.exe | Select-Object -First 1
 Start-Process $remove.FullName '--uninstall --force-uninstall' -Wait

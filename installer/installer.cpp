@@ -4,6 +4,7 @@
 // the shortcuts and registers the program with Windows. This program carries
 // setup.exe and the browser files at its end (see build/package.py), unpacks
 // them to a temporary folder, runs the setup and shows a window meanwhile.
+// A browser that is open gets closed, and opens again with the same tabs.
 //
 // Run it with "/silent" to install without a window.
 #include <windows.h>
@@ -12,6 +13,7 @@
 #include <dwmapi.h>
 #include <shlobj.h>
 #include <shlwapi.h>
+#include <tlhelp32.h>
 #include <windowsx.h>
 
 #include <algorithm>
@@ -50,6 +52,7 @@ enum Failure : DWORD {
   kNoTemporaryFolder = 1002,
   kCannotUnpack = 1003,
   kCannotStart = 1004,
+  kStillOpen = 1005,
 };
 
 // Answers of setup.exe that mean the browser is installed and up to date:
@@ -124,6 +127,78 @@ class TemporaryFolder {
   std::vector<std::wstring> files_;
 };
 
+// The folder that setup.exe installs to.
+std::wstring ApplicationFolder() {
+  wchar_t folder[MAX_PATH] = {};
+  SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, folder);
+  return std::wstring(folder) + L"\\Serpents Browser\\Application";
+}
+
+struct Program {
+  DWORD id;
+  Handle process;
+};
+
+// The browser and its helper, if they are running. Copies in other folders do not count.
+std::vector<Program> RunningPrograms() {
+  std::vector<Program> programs;
+  const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  if (snapshot == INVALID_HANDLE_VALUE) {
+    return programs;
+  }
+  const Handle list(snapshot);
+  const std::wstring folder = ApplicationFolder() + L"\\";
+  const int length = static_cast<int>(folder.size());
+  PROCESSENTRY32W entry = {};
+  entry.dwSize = sizeof(entry);
+  for (BOOL more = Process32FirstW(list.get(), &entry); more; more = Process32NextW(list.get(), &entry)) {
+    Handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | SYNCHRONIZE, FALSE, entry.th32ProcessID));
+    std::vector<wchar_t> path(32768);
+    DWORD size = static_cast<DWORD>(path.size());
+    if (process && QueryFullProcessImageNameW(process.get(), 0, path.data(), &size) && size > folder.size() &&
+        CompareStringOrdinal(path.data(), length, folder.c_str(), length, TRUE) == CSTR_EQUAL) {
+      programs.push_back({entry.th32ProcessID, std::move(process)});
+    }
+  }
+  return programs;
+}
+
+// Returns whether all of them ended in time.
+bool WaitForEnd(const std::vector<Program>& programs, DWORD milliseconds) {
+  const ULONGLONG end = GetTickCount64() + milliseconds;
+  return std::all_of(programs.begin(), programs.end(), [end](const Program& program) {
+    const ULONGLONG now = GetTickCount64();
+    return WaitForSingleObject(program.process.get(), end > now ? static_cast<DWORD>(end - now) : 0) == WAIT_OBJECT_0;
+  });
+}
+
+BOOL CALLBACK TellToEnd(HWND window, LPARAM programs) {
+  DWORD id = 0;
+  GetWindowThreadProcessId(window, &id);
+  for (const Program& program : *reinterpret_cast<const std::vector<Program>*>(programs)) {
+    if (program.id == id) {
+      DWORD_PTR answer = 0;
+      SendMessageTimeoutW(window, WM_ENDSESSION, TRUE, ENDSESSION_CLOSEAPP, SMTO_ABORTIFHUNG, 15000, &answer);
+    }
+  }
+  return TRUE;
+}
+
+// Closes the browser the way Windows does when it shuts down: the browser saves
+// its windows and tabs and does not ask anything. Files in use cannot be replaced.
+bool CloseBrowser() {
+  const std::vector<Program> programs = RunningPrograms();
+  EnumWindows(&TellToEnd, reinterpret_cast<LPARAM>(&programs));
+  if (WaitForEnd(programs, 15000)) {
+    return true;
+  }
+  // Something hangs or has no window. The tabs were saved while browsing.
+  for (const Program& program : programs) {
+    TerminateProcess(program.process.get(), 0);
+  }
+  return WaitForEnd(programs, 5000);
+}
+
 DWORD Install() {
   wchar_t self[32768];
   if (!GetModuleFileNameW(nullptr, self, ARRAYSIZE(self))) {
@@ -157,6 +232,9 @@ DWORD Install() {
     return kCannotUnpack;
   }
 
+  if (!CloseBrowser()) {
+    return kStillOpen;
+  }
   std::wstring command = L"\"" + setup + L"\" --do-not-launch-chrome";
   STARTUPINFOW startup = {sizeof(startup)};
   PROCESS_INFORMATION process = {};
@@ -171,18 +249,15 @@ DWORD Install() {
   return code;
 }
 
+// Opens the browser, with the tabs it had before if it was closed for the update.
+void OpenBrowser(bool same_tabs) {
+  const std::wstring folder = ApplicationFolder();
+  ShellExecuteW(nullptr, L"open", (folder + L"\\chrome.exe").c_str(), same_tabs ? L"--restore-last-session" : nullptr, folder.c_str(), SW_SHOWNORMAL);
+}
+
 DWORD WINAPI InstallThread(void* window) {
   PostMessageW(static_cast<HWND>(window), kFinished, Install(), 0);
   return 0;
-}
-
-void OpenBrowser() {
-  wchar_t folder[MAX_PATH];
-  if (FAILED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, folder))) {
-    return;
-  }
-  const std::wstring application = std::wstring(folder) + L"\\Serpents Browser\\Application";
-  ShellExecuteW(nullptr, L"open", (application + L"\\chrome.exe").c_str(), nullptr, application.c_str(), SW_SHOWNORMAL);
 }
 
 class SetupWindow {
@@ -214,17 +289,30 @@ class SetupWindow {
     const DWORD round = 2;           // DWMWCP_ROUND
     constexpr DWORD kCorners = 33;   // DWMWA_WINDOW_CORNER_PREFERENCE, since Windows 11
     DwmSetWindowAttribute(window_, kCorners, &round, sizeof(round));
+    was_open_ = !RunningPrograms().empty();
     ShowWindow(window_, SW_SHOW);
+    SetForegroundWindow(window_);
+    return was_open_ || Start();
+  }
+
+  DWORD result() const { return result_; }
+  bool was_open() const { return was_open_; }
+
+ private:
+  enum class State { kAsking, kInstalling, kDone, kFailed };
+
+  struct Button {
+    const wchar_t* text;
+    Gdiplus::RectF area;
+  };
+
+  bool Start() {
+    state_ = State::kInstalling;
     SetTimer(window_, kFrameTimer, 16, nullptr);
     started_ = GetTickCount64();
     const Handle thread(CreateThread(nullptr, 0, &InstallThread, window_, 0, nullptr));
     return thread != nullptr;
   }
-
-  DWORD result() const { return result_; }
-
- private:
-  enum class State { kInstalling, kDone, kFailed };
 
   static LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     if (message == WM_NCCREATE) {
@@ -252,7 +340,7 @@ class SetupWindow {
         result_ = static_cast<DWORD>(wparam);
         if (IsSuccess(result_)) {
           state_ = State::kDone;
-          OpenBrowser();
+          OpenBrowser(was_open_);
           SetTimer(window, kCloseTimer, 1200, nullptr);
         } else {
           state_ = State::kFailed;
@@ -261,12 +349,19 @@ class SetupWindow {
         InvalidateRect(window, nullptr, FALSE);
         return 0;
       case WM_NCHITTEST:
-        // The whole window can be dragged, except the button.
-        return IsOverButton(window, GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)) ? HTCLIENT : HTCAPTION;
-      case WM_LBUTTONUP:
+        // The whole window can be dragged, except the buttons.
+        return ButtonAt(window, {GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)}) < 0 ? HTCAPTION : HTCLIENT;
+      case WM_LBUTTONUP: {
+        POINT point = {GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+        ClientToScreen(window, &point);
+        Press(window, ButtonAt(window, point));
+        return 0;
+      }
       case WM_KEYDOWN:
-        if (state_ == State::kFailed && (message == WM_LBUTTONUP || wparam == VK_RETURN || wparam == VK_ESCAPE || wparam == VK_SPACE)) {
-          DestroyWindow(window);
+        if (wparam == VK_RETURN || wparam == VK_SPACE) {
+          Press(window, 0);
+        } else if (wparam == VK_ESCAPE) {
+          SendMessageW(window, WM_CLOSE, 0, 0);
         }
         return 0;
       case WM_CLOSE:
@@ -282,12 +377,41 @@ class SetupWindow {
     return DefWindowProcW(window, message, wparam, lparam);
   }
 
-  Gdiplus::RectF Button() const { return {kWidth / 2.0f - 50, kHeight - 56.0f, 100, 34}; }
+  // The first one is the one for the Enter key.
+  std::vector<Button> Buttons() const {
+    constexpr float kMiddle = kWidth / 2.0f, kTop = kHeight - 56.0f;
+    switch (state_) {
+      case State::kAsking:
+        return {{L"Update", {kMiddle - 106, kTop, 100, 34}}, {L"Cancel", {kMiddle + 6, kTop, 100, 34}}};
+      case State::kFailed:
+        return {{L"Close", {kMiddle - 50, kTop, 100, 34}}};
+      default:
+        return {};
+    }
+  }
 
-  bool IsOverButton(HWND window, int x, int y) const {
-    POINT point = {x, y};
+  // Returns -1 if there is no button at this point of the screen.
+  int ButtonAt(HWND window, POINT point) const {
     ScreenToClient(window, &point);
-    return state_ == State::kFailed && Button().Contains(point.x / scale_, point.y / scale_);
+    const std::vector<Button> buttons = Buttons();
+    for (size_t i = 0; i < buttons.size(); ++i) {
+      if (buttons[i].area.Contains(point.x / scale_, point.y / scale_)) {
+        return static_cast<int>(i);
+      }
+    }
+    return -1;
+  }
+
+  void Press(HWND window, int button) {
+    if (state_ == State::kAsking && button == 0) {
+      if (Start()) {
+        InvalidateRect(window, nullptr, FALSE);
+      } else {
+        DestroyWindow(window);
+      }
+    } else if (button >= 0 && button < static_cast<int>(Buttons().size())) {
+      DestroyWindow(window);
+    }
   }
 
   void LoadPicture(HINSTANCE instance) {
@@ -330,15 +454,25 @@ class SetupWindow {
     StringFormat centered;
     centered.SetAlignment(StringAlignmentCenter);
     const SolidBrush muted{Color(kMuted)};
-    if (state_ == State::kFailed) {
-      const std::wstring text = Problem();
+    if (state_ == State::kAsking || state_ == State::kFailed) {
+      const std::wstring text = state_ == State::kAsking
+                                    ? L"Serpents Browser is open. It will close for the update and open again with the same tabs."
+                                    : Problem();
       canvas.DrawString(text.c_str(), -1, &font, RectF(40, 212, kWidth - 80, 46), &centered, &muted);
-      const RectF button = Button();
-      const SolidBrush white{Color(kText)};
-      canvas.FillRectangle(&white, button);
-      const SolidBrush black{Color(kBackground)};
       centered.SetLineAlignment(StringAlignmentCenter);
-      canvas.DrawString(L"Close", -1, &font, button, &centered, &black);
+      const SolidBrush black{Color(kBackground)};
+      const SolidBrush white{Color(kText)};
+      const Pen outline{Color(kMuted), 1};
+      bool first = true;
+      for (const Button& button : Buttons()) {
+        if (first) {
+          canvas.FillRectangle(&white, button.area);
+        } else {
+          canvas.DrawRectangle(&outline, button.area);
+        }
+        canvas.DrawString(button.text, -1, &font, button.area, &centered, first ? &black : &white);
+        first = false;
+      }
     } else {
       canvas.DrawString(state_ == State::kDone ? L"Ready. Opening the browser" : L"Installing Serpents Browser", -1, &font,
                         RectF(0, 232, static_cast<REAL>(kWidth), 24), &centered, &muted);
@@ -372,6 +506,8 @@ class SetupWindow {
       case kNoTemporaryFolder:
       case kCannotUnpack:
         return L"The files could not be unpacked. Check that there is at least 1 GB of free space.";
+      case kStillOpen:
+        return L"Serpents Browser could not be closed. Close it and start this installer again.";
       case 4:
         return L"A newer version of Serpents Browser is already installed.";
       default:
@@ -381,8 +517,9 @@ class SetupWindow {
 
   HWND window_ = nullptr;
   float scale_ = 1;
-  State state_ = State::kInstalling;
-  DWORD result_ = 0;
+  State state_ = State::kAsking;
+  bool was_open_ = false;
+  DWORD result_ = ERROR_CANCELLED;
   ULONGLONG started_ = 0;
   std::unique_ptr<Gdiplus::Image> picture_;
 };
@@ -396,7 +533,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int) {
     return 0;
   }
   if (wcsstr(arguments, L"/silent")) {
+    const bool was_open = !RunningPrograms().empty();
     const DWORD code = Install();
+    if (was_open && RunningPrograms().empty()) {
+      OpenBrowser(true);
+    }
     return IsSuccess(code) ? 0 : static_cast<int>(code);
   }
 
@@ -413,6 +554,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int) {
         DispatchMessageW(&message);
       }
       result = window.result();
+      // The old version is still there if the update failed after closing it.
+      if (window.was_open() && !IsSuccess(result) && RunningPrograms().empty()) {
+        OpenBrowser(true);
+      }
     }
   }
   Gdiplus::GdiplusShutdown(gdiplus);

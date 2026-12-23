@@ -28,9 +28,9 @@ and run it. It installs for your Windows user only and needs no administrator.
 Windows may say that it protected your PC, because the installer has no paid
 signature. Choose **More info**, then **Run anyway**.
 
-To update, run a newer installer. Tabs, bookmarks, settings and background pictures
-stay. The browser tells you when there is a newer version. To remove it, use
-**Settings > Apps > Installed apps** in Windows.
+To update, run a newer installer. The browser may stay open: the installer closes it and
+opens it again with the same tabs. Bookmarks, passwords, settings and background pictures
+stay.
 
 Your profile is in `%LOCALAPPDATA%\Serpents Browser\User Data`.
 
