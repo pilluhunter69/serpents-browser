@@ -16,18 +16,18 @@ export function useSettings(): Settings | null {
   return settings
 }
 
-/** A value from chrome.storage.local that updates by itself. */
-export function useStored<T>(key: string, fallback: T): T {
+/** A stored value that updates by itself. The area "session" is forgotten when the browser closes. */
+export function useStored<T>(key: string, fallback: T, from: 'local' | 'session' = 'local'): T {
   const [value, setValue] = useState<T>(fallback)
   useEffect(() => {
-    void chrome.storage.local.get(key).then((stored) => {
+    void chrome.storage[from].get(key).then((stored) => {
       if (stored[key] !== undefined) setValue(stored[key] as T)
     })
     const handler = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
-      if (area === 'local' && changes[key]) setValue((changes[key].newValue as T | undefined) ?? fallback)
+      if (area === from && changes[key]) setValue((changes[key].newValue as T | undefined) ?? fallback)
     }
     chrome.storage.onChanged.addListener(handler)
     return () => chrome.storage.onChanged.removeListener(handler)
-  }, [key])
+  }, [key, from])
   return value
 }

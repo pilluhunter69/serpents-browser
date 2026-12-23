@@ -145,6 +145,19 @@ test('settings page', async (t) => {
     await until(async () => (await app.preference('session.restore_on_startup')) === 1, 'the changed setting')
     await tab.select('select', '5')
   })
+  await t.test('offers a new version', async () => {
+    // There is no such file, so it stops before anything gets installed.
+    const update = { version: '99.0.0', url: 'https://example.org/release', installer: { address: 'https://github.com/pilluhunter69/serpents-browser/releases/download/none/none.exe', checksum: '0'.repeat(64) }, checkedAt: Date.now() }
+    await app.worker.evaluate((update) => chrome.storage.local.set({ update }), update)
+    await tab.evaluate(() => (location.hash = 'about'))
+    await until(() => tab.evaluate(() => document.querySelector('main .btn.primary')?.textContent === 'Try again'), 'the failed update', 30)
+    await app.shot(tab, 'settings-update')
+    const start = await app.open('newtab.html')
+    await until(() => start.evaluate(() => document.querySelector('.update')?.textContent.includes('Download version 99.0.0')), 'the new version on the new tab')
+    await start.close()
+    await app.worker.evaluate(() => chrome.storage.local.set({ update: { version: '0.0.0', url: '', checkedAt: 0 } }))
+    await until(async () => !(await app.stored('local', 'update')), 'the end of it')
+  })
   await t.test('opens as serpents://settings', { skip: process.env.SERPENTS_STOCK }, async () => {
     const other = await app.browser.newPage()
     await other.goto('serpents://settings#privacy')

@@ -1,5 +1,6 @@
 # Installs Serpents Browser like a user would, checks the result and runs the
-# tests on it. Usage: test.ps1 INSTALLER
+# tests on it. Usage: test.ps1 INSTALLER, with the name of the release that has it
+# in RELEASE.
 param([Parameter(Mandatory)][string]$Installer)
 $ErrorActionPreference = 'Stop'
 $failed = 0
@@ -122,6 +123,24 @@ $titles = Get-Process chrome -ErrorAction SilentlyContinue | Where-Object MainWi
 Check 'the browser opens again with the same tabs' ("$titles" -like 'Example Domain*') "($titles)"
 Get-Process chrome, serpents-helper -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep 2
+
+# The browser can also update itself: right away with a button, or after it was closed.
+foreach ($how in 'now', 'later') {
+  Set-Content $versionFile '{"version":"0.0.1"}'
+  Push-Location $PSScriptRoot\..\..\test
+  node update.mjs $how $env:RELEASE
+  Check "the browser closes for an update ($how)" ($LASTEXITCODE -eq 0)
+  Pop-Location
+  $end = (Get-Date).AddMinutes(3)
+  while ((Get-Content $versionFile -Raw -ErrorAction SilentlyContinue) -ne $newest -and (Get-Date) -lt $end) { Start-Sleep 1 }
+  Check "and is up to date afterwards ($how)" ((Get-Content $versionFile -Raw -ErrorAction SilentlyContinue) -eq $newest)
+  Start-Sleep 15
+  Shot "update-$how"
+  $open = [bool](Get-Process chrome -ErrorAction SilentlyContinue | Where-Object Path -eq $browser)
+  Check "it only opens again if somebody asked for the update ($how)" ($open -eq ($how -eq 'now'))
+  Get-Process chrome, serpents-helper -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep 2
+}
 
 $remove = Get-ChildItem $application -Recurse -Filter setup.exe | Select-Object -First 1
 Start-Process $remove.FullName '--uninstall --force-uninstall' -Wait

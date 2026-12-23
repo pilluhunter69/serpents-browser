@@ -30,9 +30,10 @@ and run it. It installs for your Windows user only and needs no administrator.
 Windows may say that it protected your PC, because the installer has no paid
 signature. Choose **More info**, then **Run anyway**.
 
-To update, run a newer installer. The browser may stay open: the installer closes it and
-opens it again with the same tabs. Bookmarks, passwords, settings and background pictures
-stay. The browser tells you when there is a newer version.
+The browser updates itself: it looks for a new version every day and installs it when you
+close the browser. To have it right away, press **Update to version ...** on the new tab
+page. Bookmarks, passwords, settings and background pictures stay. **Settings > About** has
+a switch for this.
 
 To remove it, use **Settings > Apps > Installed apps** in Windows.
 
@@ -44,6 +45,22 @@ Your profile is in `%LOCALAPPDATA%\Serpents Browser\User Data`.
   **Settings > Import**. Passwords stay on your computer.
 - Netflix and other services with strong copy protection may refuse to play or
   only play in lower quality.
+
+## How safe is it?
+
+Pages are shown by Chromium, with the same sandbox and protections as in Chrome. The
+changes to it are in `patches/serpents`. Three things are different from Chrome:
+
+- **Security fixes come later.** Chrome gets them about once a week. Here they need a new
+  version, which appears after ungoogled-chromium has it. If there is none for more than
+  two weeks, use another browser until there is.
+- **Nobody has reviewed the changes.** No security expert has checked the code of this
+  project.
+- **The installer has no signature**, so Windows cannot tell who made it. Only take it from
+  this project.
+
+For your bank and your main mail account, a browser with a security team behind it is the
+better choice.
 
 ## Protection against scams
 

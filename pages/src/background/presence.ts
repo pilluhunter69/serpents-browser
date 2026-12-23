@@ -6,7 +6,8 @@
 import { describe, isClientId, loadDiscordFiles, type DiscordStatus } from '../lib/discord'
 import { getSettings, type Settings } from '../lib/settings'
 
-const HELPER = 'com.serpents.helper'
+/** The name of the helper program for the browser. */
+export const HELPER = 'com.serpents.helper'
 const DELAY = 1200
 
 let port: chrome.runtime.Port | null = null

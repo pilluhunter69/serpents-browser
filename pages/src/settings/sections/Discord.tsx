@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'preact/hooks'
 import { Row, Toggle } from '../../components/controls'
 import { isClientId, loadDiscordFiles, type DiscordConfig, type DiscordStatus } from '../../lib/discord'
+import { useStored } from '../../lib/hooks'
 import { updateSettings, type Settings } from '../../lib/settings'
 
 const STATUS: Record<DiscordStatus['state'], string> = {
@@ -19,21 +20,8 @@ function describeStatus({ state, user, reason }: DiscordStatus): string {
   return `Connected${user ? ` as ${user}` : ''}. If nothing shows up there, turn on activity sharing in Discord under User Settings > Activity Privacy.`
 }
 
-function useStatus(): DiscordStatus {
-  const [status, setStatus] = useState<DiscordStatus>({ state: 'off' })
-  useEffect(() => {
-    void chrome.storage.session.get('discord').then(({ discord }) => discord && setStatus(discord as DiscordStatus))
-    const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
-      if (area === 'session' && changes.discord?.newValue) setStatus(changes.discord.newValue as DiscordStatus)
-    }
-    chrome.storage.onChanged.addListener(listener)
-    return () => chrome.storage.onChanged.removeListener(listener)
-  }, [])
-  return status
-}
-
 export function Discord({ settings: { discord } }: { settings: Settings }) {
-  const status = useStatus()
+  const status = useStored<DiscordStatus>('discord', { state: 'off' }, 'session')
   const [config, setConfig] = useState<DiscordConfig | null>(null)
   const [clientId, setClientId] = useState(discord.clientId)
   const id = useId()

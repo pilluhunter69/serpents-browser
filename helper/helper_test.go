@@ -80,7 +80,7 @@ func start(t *testing.T, refuse int) *setup {
 		return ours, nil
 	}, func(r report) { s.reports <- r })
 	p.retryAfter, p.sendEvery = 30*time.Millisecond, 150*time.Millisecond
-	go func() { p.run(s.requests); close(s.done) }()
+	go func() { p.run(<-s.requests, s.requests); close(s.done) }()
 	return s
 }
 

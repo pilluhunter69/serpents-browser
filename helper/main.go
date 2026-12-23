@@ -1,9 +1,10 @@
-// Command serpents-helper connects Serpents Browser to the Discord app.
+// Command serpents-helper does what a page of Serpents Browser cannot: it talks
+// to the Discord app, and it gets updates of the browser.
 //
 // The browser starts it as a "native messaging host": both sides exchange JSON
 // messages over standard input and output, each with its length in front. The
-// browser decides what to show (pages/src/background/presence.ts), and this
-// program only delivers it to Discord.
+// browser starts one for each task, and the first message tells which one it is.
+// The other side is in pages/src/background (presence.ts and updates.ts).
 package main
 
 import (
@@ -19,18 +20,27 @@ const maxMessage = 1 << 20
 
 // request is a message from the browser.
 type request struct {
-	// Type is "connect" (with ClientID) or "activity" (with Activity).
+	// Type is "connect" (with ClientID) or "activity" (with Activity) for Discord.
+	// For updates it is "update" (with Address and Checksum, and Now to install it
+	// right away), "install" or "forget-update".
 	Type     string          `json:"type"`
 	ClientID string          `json:"clientId"`
 	Activity json.RawMessage `json:"activity"`
+	Address  string          `json:"address"`
+	Checksum string          `json:"checksum"`
+	Now      bool            `json:"now"`
 }
 
-// report is a message to the browser about the state of the connection.
+// report is a message to the browser about the state of the task.
 type report struct {
-	// State is "searching", "connected", "wrong-id" or "refused" (with Reason).
+	// State is "searching", "connected", "wrong-id" or "refused" (with Reason) for
+	// Discord, and "downloading" (with Done and Total), "ready", "installing" or
+	// "failed" (with Reason) for updates.
 	State  string `json:"state"`
 	User   string `json:"user,omitempty"`
 	Reason string `json:"reason,omitempty"`
+	Done   int64  `json:"done,omitempty"`
+	Total  int64  `json:"total,omitempty"`
 }
 
 // readRequests passes on everything the browser sends. The channel is closed
@@ -72,5 +82,22 @@ func reporter(out io.Writer) func(report) {
 func main() {
 	requests := make(chan request)
 	go readRequests(os.Stdin, requests)
-	newPresence(dialDiscord, reporter(os.Stdout)).run(requests)
+	send := reporter(os.Stdout)
+	first, open := <-requests
+	if !open {
+		return
+	}
+	switch first.Type {
+	case "update", "forget-update":
+		updates, err := newUpdater(send)
+		if err != nil {
+			send(report{State: "failed", Reason: err.Error()})
+		} else if first.Type == "update" {
+			updates.run(first, requests)
+		} else {
+			updates.forget()
+		}
+	default:
+		newPresence(dialDiscord, send).run(first, requests)
+	}
 }

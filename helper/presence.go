@@ -34,9 +34,10 @@ func newPresence(dial func() (io.ReadWriteCloser, error), send func(report)) *pr
 
 // run works until the browser closes the connection. Discord then removes the
 // activity by itself, because its connection ends too.
-func (p *presence) run(requests <-chan request) {
+func (p *presence) run(first request, requests <-chan request) {
 	defer p.disconnect()
 	retry, send := stoppedTimer(), stoppedTimer()
+	p.follow(first, retry)
 	for {
 		var events <-chan event
 		if p.client != nil {
@@ -47,14 +48,7 @@ func (p *presence) run(requests <-chan request) {
 			if !open {
 				return
 			}
-			switch message.Type {
-			case "connect":
-				p.clientID = message.ClientID
-				p.disconnect()
-				p.connect(retry)
-			case "activity":
-				p.activity, p.unsent = message.Activity, true
-			}
+			p.follow(message, retry)
 		case happened := <-events:
 			p.handle(happened, retry)
 		case <-retry.C:
@@ -62,6 +56,18 @@ func (p *presence) run(requests <-chan request) {
 		case <-send.C:
 		}
 		p.sendActivity(send)
+	}
+}
+
+// follow does what the browser asks for.
+func (p *presence) follow(message request, retry *time.Timer) {
+	switch message.Type {
+	case "connect":
+		p.clientID = message.ClientID
+		p.disconnect()
+		p.connect(retry)
+	case "activity":
+		p.activity, p.unsent = message.Activity, true
 	}
 }
 

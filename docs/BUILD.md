@@ -14,6 +14,7 @@ workflow and press **Run workflow**.
 | `test-windows` | Installs a release on a fresh Windows machine and uses it |
 | `test-online` | Tries the Linux version with real websites and the web store |
 | `try-installer` | Shows the window of the installer on a Windows machine |
+| `update-chromium` | Looks for a newer Chromium, then does all of the above and publishes a new version |
 | `checks` | Runs on every change: pages, Discord helper and scripts |
 
 The compile is split over many machines. One machine prepares the source code,
@@ -67,11 +68,15 @@ Then replace the folder `resources\serpents` next to an installed browser with
 
 ## Updating Chromium
 
-1. Look up the newest versions of
-   [ungoogled-chromium-windows](https://github.com/ungoogled-software/ungoogled-chromium-windows/releases)
-   and [ungoogled-chromium-portablelinux](https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases)
-   and enter them in `build/base.env`.
-2. Run `preview-linux`. If a patch no longer fits, the first job says which one.
-3. Fix it, then run `windows`.
+`update-chromium` does it: it enters the newest versions of
+[ungoogled-chromium-windows](https://github.com/ungoogled-software/ungoogled-chromium-windows/releases)
+and [ungoogled-chromium-portablelinux](https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases)
+in `build/base.env`, counts up `build/version.txt`, builds, tests and publishes. If
+something goes wrong, it opens an issue and publishes nothing. Then:
 
-Do this at least once a month. Chromium updates close security holes.
+1. Look at the run. If a patch no longer fits, `prepare` says which one. The branch
+   `chromium-...` has the new versions.
+2. Fix the patch in `patches/serpents` on `main`.
+3. Run `update-chromium` again and enter the Chromium version under *again*.
+
+New versions of Chromium come about once a week, and most of them close security holes.

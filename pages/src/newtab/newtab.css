@@ -299,10 +299,12 @@ body,
 .update {
   position: absolute;
   top: 16px;
-  left: 50%;
+  right: 0;
+  left: 0;
+  width: fit-content;
+  margin: 0 auto;
   text-decoration: none;
   color: var(--text);
-  transform: translateX(-50%);
 }
 
 .customize {

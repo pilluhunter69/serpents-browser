@@ -14,22 +14,28 @@ on:
         description: Run ID of the "windows" build
         required: true
       version:
-        description: Version, for example 1.0.0
-        required: true
+        description: "Version, for example 1.0.0 (empty: the one in build/version.txt)"
+        required: false
+        default: ''
       final:
         description: Release for everyone (it waits as a draft until you publish it)
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      build: { type: string, required: true }
+      ref: { type: string, required: true }
 permissions:
   contents: write
   actions: read
 
 jobs:
   package:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.display_title, 'tiny'))
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.display_title, 'tiny'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.ref }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: pages/package-lock.json }
       - uses: actions/setup-go@v5
@@ -38,12 +44,13 @@ jobs:
       - run: npm ci --prefix pages
       - uses: actions/download-artifact@v4
         with: { name: browser-windows, path: browser, run-id: '${{ inputs.build || github.event.workflow_run.id }}', github-token: '${{ github.token }}' }
-      - run: python3 build/package.py browser "$VERSION" dist
-        env: { VERSION: "${{ inputs.version || '1.0.3' }}" }
+      - run: |
+          echo "VERSION=${VERSION:-$(cat build/version.txt)}" >> "$GITHUB_ENV"
+          python3 build/package.py browser "${VERSION:-$(cat build/version.txt)}" dist
+        env: { VERSION: '${{ inputs.version }}' }
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
           FINAL: ${{ inputs.final }}
         run: |
           if [ "$FINAL" = true ]; then

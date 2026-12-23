@@ -7,7 +7,7 @@ can live outside Chromium does, so most changes do not need a new compile.
 patches/serpents   changes to Chromium's own code (window, tabs, colors, name)
 overlay            files that replace Chromium's (icons)
 pages              new tab page, side strip, settings page and background work
-helper             small program that talks to the Discord app
+helper             small program that talks to the Discord app and gets updates
 installer          the window shown while the browser is being installed
 test               tests that use the finished browser
 assets             logos, fonts and pictures
@@ -85,6 +85,14 @@ picture. Only if the quality of the stream changed in between, or for the smalle
 picture is made again.
 
 `test/clips.test.mjs` tries this with a pretend Twitch, `test/twitch.mjs` with the real one.
+
+## Updates
+
+`pages/src/background/updates.ts` asks GitHub once a day for the newest release. If it is
+newer, the helper (`helper/update.go`) downloads the installer, checks its SHA-256 checksum
+and starts it: with `/background` after the browser was closed, or with `/update` when
+somebody pressed the button. Then the installer closes the browser and opens it again with
+the same tabs. The helper only accepts files from the releases of this project.
 
 ## Discord
 

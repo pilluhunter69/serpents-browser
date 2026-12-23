@@ -99,14 +99,22 @@ p {
   transform: scale(0.97);
 }
 
-.btn.primary {
+.btn:disabled {
+  border-color: var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  cursor: default;
+  transform: none;
+}
+
+.btn.primary:not(:disabled) {
   background: var(--text);
   border-color: var(--text);
   color: #0b0b0b;
   font-weight: 600;
 }
 
-.btn.primary:hover {
+.btn.primary:not(:disabled):hover {
   background: var(--accent);
   border-color: var(--accent);
 }

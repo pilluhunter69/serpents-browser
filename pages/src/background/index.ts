@@ -10,7 +10,7 @@ import { setUpMenus } from './menus'
 import { updatePresence, watchTabs } from './presence'
 import { countBlocked, setTrackerBlocking } from './trackers'
 import { applyToTwitch, serveClips } from './twitch'
-import { scheduleUpdateChecks } from './updates'
+import { scheduleUpdateChecks, watchUpdates } from './updates'
 import { serveWebstoreButton } from './webstore'
 
 async function apply(settings: Settings): Promise<void> {
@@ -32,6 +32,7 @@ if (!chrome.extension.inIncognitoContext) {
   setUpMenus()
   watchTabs()
   countBlocked()
+  watchUpdates()
   onSettings((settings) => void apply(settings))
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.welcomed) void getSettings().then(updatePresence)

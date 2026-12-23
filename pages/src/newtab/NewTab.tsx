@@ -10,6 +10,7 @@ import { Favorites } from './Favorites'
 import { Recent } from './Recent'
 import { ScamNotice } from './ScamNotice'
 import { SearchBar } from './SearchBar'
+import { UpdateButton } from './UpdateButton'
 import { Welcome } from './Welcome'
 
 /**
@@ -68,11 +69,7 @@ export function NewTab() {
         )}
       </div>
 
-      {update && (
-        <a class="btn update" href={update.url}>
-          <Icon name="download" size={18} /> Version {update.version} is ready to download
-        </a>
-      )}
+      {update && <UpdateButton update={update} />}
 
       <nav class="tools">
         <button title="Customize this page" aria-label="Customize this page" aria-expanded={customizing} onClick={() => setCustomizing(!customizing)}>

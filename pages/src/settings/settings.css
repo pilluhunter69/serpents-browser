@@ -91,6 +91,12 @@
   margin-bottom: 18px;
 }
 
+.buttons {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
 .note {
   max-width: 64ch;
   margin-top: 18px;

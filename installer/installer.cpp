@@ -6,7 +6,11 @@
 // them to a temporary folder, runs the setup and shows a window meanwhile.
 // A browser that is open gets closed, and opens again with the same tabs.
 //
-// Run it with "/silent" to install without a window.
+// Options, all without a question:
+//   /silent      no window
+//   /update      with the window. The browser starts it for an update.
+//   /background  no window, and only once the browser is closed. The browser
+//                starts it while it closes.
 #include <windows.h>
 #include <objidl.h>
 #include <gdiplus.h>
@@ -199,7 +203,8 @@ bool CloseBrowser() {
   return WaitForEnd(programs, 5000);
 }
 
-DWORD Install() {
+// Closes the browser if it is open, or leaves everything as it is without `close`.
+DWORD Install(bool close) {
   wchar_t self[32768];
   if (!GetModuleFileNameW(nullptr, self, ARRAYSIZE(self))) {
     return kDamaged;
@@ -232,7 +237,7 @@ DWORD Install() {
     return kCannotUnpack;
   }
 
-  if (!CloseBrowser()) {
+  if (close ? !CloseBrowser() : !RunningPrograms().empty()) {
     return kStillOpen;
   }
   std::wstring command = L"\"" + setup + L"\" --do-not-launch-chrome";
@@ -281,13 +286,14 @@ bool HasOpened(const Program& program) {
 }
 
 DWORD WINAPI InstallThread(void* window) {
-  PostMessageW(static_cast<HWND>(window), kFinished, Install(), 0);
+  PostMessageW(static_cast<HWND>(window), kFinished, Install(true), 0);
   return 0;
 }
 
 class SetupWindow {
  public:
-  bool Create(HINSTANCE instance) {
+  // Asks before it closes an open browser, unless somebody already said yes.
+  bool Create(HINSTANCE instance, bool ask) {
     LoadPicture(instance);
     WNDCLASSEXW type = {sizeof(type)};
     type.lpfnWndProc = &SetupWindow::Procedure;
@@ -317,7 +323,7 @@ class SetupWindow {
     was_open_ = !RunningPrograms().empty();
     ShowWindow(window_, SW_SHOW);
     SetForegroundWindow(window_);
-    return was_open_ || Start();
+    return (ask && was_open_) || Start();
   }
 
   DWORD result() const { return result_; }
@@ -566,10 +572,19 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int) {
   }
   if (wcsstr(arguments, L"/silent")) {
     const bool was_open = !RunningPrograms().empty();
-    const DWORD code = Install();
+    const DWORD code = Install(true);
     if (was_open && RunningPrograms().empty()) {
       OpenBrowser(true);
     }
+    return IsSuccess(code) ? 0 : static_cast<int>(code);
+  }
+  if (wcsstr(arguments, L"/background")) {
+    // The browser takes a moment to close. If it stays open, or if Windows is
+    // shutting down, the next time is early enough.
+    if (!WaitForEnd(RunningPrograms(), 60000) || GetSystemMetrics(SM_SHUTTINGDOWN)) {
+      return kStillOpen;
+    }
+    const DWORD code = Install(false);
     return IsSuccess(code) ? 0 : static_cast<int>(code);
   }
 
@@ -579,7 +594,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int) {
   DWORD result = kCannotStart;
   {
     SetupWindow window;
-    if (window.Create(instance)) {
+    if (window.Create(instance, !wcsstr(arguments, L"/update"))) {
       MSG message;
       while (GetMessageW(&message, nullptr, 0, 0) > 0) {
         TranslateMessage(&message);

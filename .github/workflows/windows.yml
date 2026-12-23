@@ -32,6 +32,15 @@ on:
         description: Only try the steps with a tiny project (15 minutes)
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      optimize: { type: boolean, default: false }
+      reuse: { type: string, default: '' }
+      prepared: { type: string, default: '' }
+      parts: { type: string, default: '' }
+      tryout: { type: boolean, default: false }
+      # The commit to build
+      ref: { type: string, required: true }
 permissions:
   contents: read
   actions: read
@@ -52,7 +61,7 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
-        with: { path: serpents }
+        with: { path: serpents, ref: '${{ inputs.ref }}' }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Set up the machine
@@ -75,7 +84,7 @@ jobs:
         part: ${{ fromJSON(inputs.tryout && '[0, 1, 2]' || '[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]') }}
     steps:
       - uses: actions/checkout@v4
-        with: { path: serpents }
+        with: { path: serpents, ref: '${{ inputs.ref }}' }
       - uses: ./serpents/.github/actions/continue-windows
         with: { run: '${{ inputs.prepared }}' }
       - name: Generate part ${{ matrix.part }}
@@ -93,7 +102,7 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
-        with: { path: serpents }
+        with: { path: serpents, ref: '${{ inputs.ref }}' }
       - uses: ./serpents/.github/actions/continue-windows
         with: { run: '${{ inputs.prepared }}', parts: codegen }
       - name: Compile our own files
@@ -110,7 +119,7 @@ jobs:
         part: ${{ fromJSON(inputs.tryout && '[0, 1, 2]' || '[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]') }}
     steps:
       - uses: actions/checkout@v4
-        with: { path: serpents }
+        with: { path: serpents, ref: '${{ inputs.ref }}' }
       - uses: ./serpents/.github/actions/continue-windows
         with: { run: '${{ inputs.prepared }}', parts: codegen }
       - name: Compile part ${{ matrix.part }}
@@ -127,7 +136,7 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
-        with: { path: serpents }
+        with: { path: serpents, ref: '${{ inputs.ref }}' }
       - uses: ./serpents/.github/actions/continue-windows
         with:
           tree: ${{ inputs.reuse == '' && 'prepared' || 'state' }}

@@ -1,0 +1,100 @@
+# Looks for a newer Chromium. If there is one, this builds the browser with it,
+# tests it on Windows and publishes a new version. All of that takes about seven
+# hours. The browser then finds the new version by itself.
+#
+# Nothing is published when our changes do not fit the new Chromium or a test
+# fails. Then there is an issue about it, and the branch "chromium-..." has the
+# version that was tried.
+name: update-chromium
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the new version if it passes all tests
+        type: boolean
+        default: false
+      again:
+        description: Chromium version to build again, for example 160.0.8195.40
+        default: ''
+      tryout:
+        description: Only try the steps with a tiny project. Nothing is packed or published.
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  actions: read
+  issues: write
+concurrency:
+  group: update-chromium
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    outputs:
+      ref: ${{ steps.look.outputs.ref }}
+      branch: ${{ steps.look.outputs.branch }}
+      chromium: ${{ steps.look.outputs.chromium }}
+      version: ${{ steps.look.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: look
+        run: python3 build/next_chromium.py ${{ inputs.again }}
+
+  build:
+    needs: look
+    if: needs.look.outputs.ref != ''
+    uses: ./.github/workflows/windows.yml
+    with:
+      ref: ${{ needs.look.outputs.ref }}
+      optimize: true
+      tryout: ${{ inputs.tryout || false }}
+
+  package:
+    needs: [look, build]
+    if: ${{ !inputs.tryout }}
+    uses: ./.github/workflows/package.yml
+    with:
+      ref: ${{ needs.look.outputs.ref }}
+      build: ${{ github.run_id }}
+
+  test:
+    needs: package
+    uses: ./.github/workflows/test-windows.yml
+
+  # What was tested is what gets published.
+  publish:
+    needs: [look, test]
+    if: github.event_name == 'schedule' || inputs.publish
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CHROMIUM: ${{ needs.look.outputs.chromium }}
+      VERSION: ${{ needs.look.outputs.version }}
+      BRANCH: ${{ needs.look.outputs.branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Keep the new Chromium
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge "origin/$BRANCH" -m "Version $VERSION: Chromium $CHROMIUM"
+          git push origin HEAD:main
+          git push origin --delete "$BRANCH"
+      - name: Publish
+        run: |
+          gh release download test -p Serpents-Browser-Setup.exe -p Serpents-Browser-portable.zip
+          gh release create "v$VERSION" --target "$(git rev-parse HEAD)" --title "Serpents Browser $VERSION" \
+            --notes "Built on Chromium $CHROMIUM, with its newest security fixes." Serpents-Browser-Setup.exe Serpents-Browser-portable.zip
+
+  report:
+    needs: [look, build, package, test, publish]
+    if: ${{ failure() && !inputs.tryout }}
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          gh issue create --assignee "$GITHUB_REPOSITORY_OWNER" --title "The update to Chromium ${{ needs.look.outputs.chromium }} needs help" \
+            --body "It could not be built or did not pass the tests, so there is no new version. Until this is solved, the browser misses security fixes. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { Row, Toggle } from '../../components/controls'
 import { useStored } from '../../lib/hooks'
 import { updateSettings, type Settings } from '../../lib/settings'
-import { checkForUpdate, currentVersion, PROJECT_URL, type Update } from '../../lib/updates'
+import { checkForUpdate, currentVersion, progressOf, PROJECT_URL, updateNow, type Update, type Updating } from '../../lib/updates'
 import { OpenRow } from '../OpenRow'
 
 type Check = 'idle' | 'checking' | 'latest' | 'failed'
@@ -14,10 +14,19 @@ const RESULT: Record<Check, string> = {
   failed: 'Could not reach GitHub. Check your connection and try again.'
 }
 
+/** What is going on with a newer version. */
+function hintFor(updating: Updating | null): string {
+  if (updating?.state === 'failed') return 'It could not be installed. Check your connection and try again, or download it yourself.'
+  if (updating?.now || updating?.state === 'installing') return `${progressOf(updating)}.`
+  if (updating?.state === 'ready') return 'It installs when you close the browser. If you do it now, the browser opens again with the same tabs.'
+  return 'The browser closes for a moment and opens again with the same tabs.'
+}
+
 export function About({ settings: { updates } }: { settings: Settings }) {
   const [version, setVersion] = useState('')
   const [check, setCheck] = useState<Check>('idle')
   const update = useStored<Update | null>('update', null)
+  const updating = useStored<Updating | null>('updating', null, 'session')
   const chromium = navigator.userAgent.match(/Chrome\/(\d+)/)?.[1]
   useEffect(() => void currentVersion().then(setVersion), [])
 
@@ -40,10 +49,17 @@ export function About({ settings: { updates } }: { settings: Settings }) {
         </p>
       </div>
       {update ? (
-        <Row label={`Version ${update.version} is out`} hint="Download it and run the installer. Your tabs, bookmarks and settings stay.">
-          <a class="btn primary" href={update.url} target="_blank" rel="noreferrer">
-            Download
-          </a>
+        <Row label={`Version ${update.version} is out`} hint={hintFor(updating)}>
+          <span class="buttons">
+            {updating?.state === 'failed' && (
+              <a class="btn" href={update.url} target="_blank" rel="noreferrer">
+                Download
+              </a>
+            )}
+            <button class="btn primary" disabled={updating?.now && updating.state !== 'failed'} onClick={updateNow}>
+              {updating?.state === 'failed' ? 'Try again' : 'Update now'}
+            </button>
+          </span>
         </Row>
       ) : (
         <Row label="Updates" hint={RESULT[check]}>
@@ -52,7 +68,12 @@ export function About({ settings: { updates } }: { settings: Settings }) {
           </button>
         </Row>
       )}
-      <Toggle label="Look for updates every day" value={updates.check} onChange={(value) => void updateSettings({ updates: { check: value } })} />
+      <Toggle
+        label="Install updates by itself"
+        hint="Looks for a new version every day and installs it when you close the browser. Most of them fix security problems."
+        value={updates.check}
+        onChange={(check) => void updateSettings({ updates: { check } })}
+      />
       <Row label="Join the Serpents" hint="The group this browser was made for.">
         <a class="btn" href="https://discord.gg/bS6uchJvg2" target="_blank" rel="noreferrer">
           Open Discord
