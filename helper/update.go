@@ -133,9 +133,15 @@ func (u *updater) download(address, checksum string) (string, error) {
 	return path, os.Rename(partial, path)
 }
 
-// forget removes an installer that is not needed anymore.
+// forget removes an installer that is not needed anymore. It can still be running:
+// it waits until the window of the new version is there.
 func (u *updater) forget() {
-	_ = os.RemoveAll(u.folder)
+	for range 60 {
+		if os.RemoveAll(u.folder) == nil {
+			return
+		}
+		time.Sleep(2 * time.Second)
+	}
 }
 
 func sumOf(path string) string {
