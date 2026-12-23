@@ -1,5 +1,5 @@
 {
-  "_help": "How Discord describes each site. Subdomains match too, and the longest match wins. 'name' becomes \"Browsing <name>\", 'activity' is the line below it. Sites that are not in this list are only named if the user allows it in the settings.",
+  "_help": "How Discord describes each site. Subdomains match too, and the longest match wins. 'name' becomes \"Browsing <name>\", 'activity' is the line below it when the invite is switched off. Sites that are not in this list are only named if the user allows it in the settings.",
   "sites": {
     "youtube.com": { "name": "YouTube", "activity": "Watching videos" },
     "youtu.be": { "name": "YouTube", "activity": "Watching videos" },

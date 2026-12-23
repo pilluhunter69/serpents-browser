@@ -89,11 +89,15 @@ test('or with one from the settings', async () => {
 
 test('describes well-known sites', async () => {
   await app.open('https://www.youtube.com/watch')
-  await shows('Browsing YouTube', 'Watching videos')
+  await shows('Browsing YouTube', 'Join the Serpents')
+  assert.equal(discord.activity.state_url, 'https://discord.gg/bS6uchJvg2')
   assert.deepEqual(discord.activity.buttons, [{ label: 'Join the Serpents', url: 'https://discord.gg/bS6uchJvg2' }])
   assert.equal(discord.activity.assets.large_image, 'serpents_logo')
   assert.equal(discord.activity.assets.large_url, 'https://discord.gg/bS6uchJvg2')
   assert.ok(discord.activity.timestamps.start > 1e12)
+  await app.change({ discord: { joinLine: false } })
+  await shows('Browsing YouTube', 'Watching videos')
+  assert.equal(discord.activity.state_url, undefined)
   await app.open('https://music.youtube.com/')
   await shows('Browsing YouTube Music', 'Listening to music')
   assert.ok(!JSON.stringify(discord.received).includes('Page of'), 'a page title was sent without being asked for')
@@ -116,6 +120,15 @@ test('shows a custom status and hides the button', async () => {
   assert.equal(discord.activity.buttons, undefined)
   assert.equal(discord.activity.assets.large_url, undefined)
   await app.change({ discord: { customStatus: '' } })
+  await shows('Browsing somewhere.example', undefined)
+})
+
+test('moves what the user chose to show to the first line when the invite needs the second', async () => {
+  await app.change({ discord: { customStatus: 'Making games', joinLine: true } })
+  await shows('Making games', 'Join the Serpents')
+  await app.change({ discord: { customStatus: '', fullTitle: true } })
+  await shows('Page of somewhere.example', 'Join the Serpents')
+  await app.change({ discord: { fullTitle: false, joinLine: false } })
   await shows('Browsing somewhere.example', undefined)
 })
 

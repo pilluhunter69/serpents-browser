@@ -71,6 +71,8 @@ the welcome window and in **Settings > Discord**.
 - Friends see the names of well-known sites, for example *Browsing YouTube*. The
   list is `pages/public/config/discord-sites.json`. Other sites are only named if
   you turn that on.
+- The invite to the server is a line in the status and also a button. Discord never
+  shows people their own buttons, so you only see the line.
 - Page titles are off by default, and private windows are never shown.
 
 The name and the pictures belong to the Serpents' Discord application. To use

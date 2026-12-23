@@ -47,6 +47,8 @@ export interface Settings {
     /** Also name sites that are not in config/discord-sites.json. */
     nameEverySite: boolean
     joinButton: boolean
+    /** The invite as the second line. Discord hides buttons from their owner, but not this. */
+    joinLine: boolean
   }
   updates: { check: boolean }
 }
@@ -97,7 +99,7 @@ export const DEFAULTS: Settings = {
   sidebar: { enabled: true, sites: [discord, youtube, spotify, twitch] },
   privacy: { blockTrackers: true },
   security: { scamSites: true, unknownSites: true, programs: true, cleanUp: true, trusted: [] },
-  discord: { enabled: true, clientId: '', customStatus: '', fullTitle: false, nameEverySite: false, joinButton: true },
+  discord: { enabled: true, clientId: '', customStatus: '', fullTitle: false, nameEverySite: false, joinButton: true, joinLine: true },
   updates: { check: true }
 }
 

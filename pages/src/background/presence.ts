@@ -84,7 +84,7 @@ async function send(): Promise<void> {
   if (!port) return
   const { discord } = await getSettings()
   const [config, texts] = await loadDiscordFiles()
-  const activity = describe(await currentTab(), discord, texts)
+  const activity = describe(await currentTab(), discord, texts, config.button)
   const invite = discord.joinButton && config.button.url ? config.button : null
   const message = {
     type: 'activity',
@@ -94,7 +94,7 @@ async function send(): Promise<void> {
       assets: {
         large_image: config.largeImage,
         large_text: invite?.label ?? config.largeText,
-        // Discord never shows people their own button, so the picture opens the invite too.
+        // The picture opens the invite too.
         ...(invite ? { large_url: invite.url } : {}),
         small_image: config.smallImage,
         small_text: config.smallText

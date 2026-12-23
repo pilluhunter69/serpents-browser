@@ -41,7 +41,7 @@ export function Discord({ settings: { discord } }: { settings: Settings }) {
   useEffect(() => void loadDiscordFiles().then(([file]) => setConfig(file)), [])
 
   if (!config) return null
-  const activity = status.activity ?? { details: 'Browsing YouTube', state: 'Watching videos' }
+  const activity = status.activity ?? { details: 'Browsing YouTube', state: discord.joinLine ? config.button.label : 'Watching videos' }
   const wrongId = clientId.trim() !== '' && !isClientId(clientId)
 
   return (
@@ -51,7 +51,7 @@ export function Discord({ settings: { discord } }: { settings: Settings }) {
         <figcaption>
           <strong>Serpents Browser</strong>
           <span>{activity.details}</span>
-          {activity.state && <span>{activity.state}</span>}
+          {activity.state && <span class={discord.joinLine ? 'link' : undefined}>{activity.state}</span>}
           <span class="elapsed">12:07 elapsed</span>
           {discord.joinButton && <span class="join">{config.button.label}</span>}
         </figcaption>
@@ -59,9 +59,10 @@ export function Discord({ settings: { discord } }: { settings: Settings }) {
 
       <Toggle label="Show what I am browsing on Discord" hint={describeStatus(status)} value={discord.enabled} onChange={(enabled) => change({ enabled })} />
       <Toggle label="Name every site" hint="Off: friends only see the names of well-known sites, such as YouTube. On: they see the address of any site you open." value={discord.nameEverySite} onChange={(nameEverySite) => change({ nameEverySite })} />
-      <Toggle label="Show full page titles" hint="Off: friends see “Watching videos”. On: they see the name of the video." value={discord.fullTitle} onChange={(fullTitle) => change({ fullTitle })} />
-      <Toggle label={`“${config.button.label}” button`} hint="A link to the server in your status. Discord shows the button only to others, but the picture opens the invite too." value={discord.joinButton} onChange={(joinButton) => change({ joinButton })} />
-      <Row label="Custom status" hint="Replaces the second line on every site." for={`${id}-status`}>
+      <Toggle label="Show full page titles" hint="Off: friends see “Browsing YouTube”. On: they see the name of the video." value={discord.fullTitle} onChange={(fullTitle) => change({ fullTitle })} />
+      <Toggle label={`“${config.button.label}” line`} hint="A link to the server in your status, which you see yourself too. It takes the place of texts such as “Watching videos”." value={discord.joinLine} onChange={(joinLine) => change({ joinLine })} />
+      <Toggle label={`“${config.button.label}” button`} hint="Only friends see the button. Discord never shows people their own buttons." value={discord.joinButton} onChange={(joinButton) => change({ joinButton })} />
+      <Row label="Custom status" hint="Shown on every site instead of the text that changes." for={`${id}-status`}>
         <input id={`${id}-status`} class="input" value={discord.customStatus} maxLength={128} placeholder="Changes with the site" onChange={(event) => change({ customStatus: event.currentTarget.value })} />
       </Row>
       <Row label="Application ID" hint={config.clientId ? 'Already set up. Only fill this in to use your own Discord application.' : 'Tells Discord which name and pictures to show.'} for={`${id}-client`}>

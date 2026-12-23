@@ -23,10 +23,11 @@ export interface SiteTexts {
   unnamed: Activity
 }
 
-/** The two lines Discord shows. The second one is optional. */
+/** The two lines Discord shows. The second one is optional, and can be a link. */
 export interface Activity {
   details: string
   state?: string
+  state_url?: string
 }
 
 /** What the helper program reports; kept in chrome.storage.session under 'discord'. */
@@ -65,17 +66,19 @@ function textsFor(host: string, sites: SiteTexts['sites']): SiteTexts['sites'][s
   return undefined
 }
 
-export function describe(tab: { url?: string; title?: string } | null, settings: Settings['discord'], texts: SiteTexts): Activity {
+export function describe(tab: { url?: string; title?: string } | null, settings: Settings['discord'], texts: SiteTexts, invite: DiscordConfig['button']): Activity {
   const url = tab?.url ?? ''
   let activity = texts.browser
+  let title = ''
   if (/^https?:/.test(url)) {
     const host = hostOf(url)
     const site = textsFor(host, texts.sites)
-    activity =
-      site || settings.nameEverySite
-        ? { details: `Browsing ${site?.name ?? host}`, state: (settings.fullTitle && tab?.title) || site?.activity }
-        : texts.unnamed
+    activity = site || settings.nameEverySite ? { details: `Browsing ${site?.name ?? host}`, state: site?.activity } : texts.unnamed
+    if (settings.fullTitle && activity !== texts.unnamed) title = tab?.title ?? ''
   }
-  const state = settings.customStatus.trim() || activity.state
+  // What the user chose to show is more important than what the lists say.
+  const chosen = settings.customStatus.trim() || title
+  if (settings.joinLine && invite.url) return { details: clip(chosen || activity.details), state: clip(invite.label), state_url: invite.url }
+  const state = chosen || activity.state
   return { details: clip(activity.details), ...(state ? { state: clip(state) } : {}) }
 }

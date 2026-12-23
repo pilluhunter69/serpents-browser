@@ -310,6 +310,11 @@
   white-space: nowrap;
 }
 
+.presence .link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .presence .elapsed {
   color: var(--muted);
 }
