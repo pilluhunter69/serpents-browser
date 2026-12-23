@@ -1,6 +1,7 @@
 """A tiny project with the same layout as Chromium, to try the steps of build.py on
 several machines without waiting for hours: generated files that are needed by many
-others, a program that writes a source file, and a file name with special letters."""
+others, a program that writes a source file, test data that is needed, and a file name
+with special letters."""
 import importlib
 import os
 import shutil
@@ -42,8 +43,11 @@ def prepare(source, out, ninja):
              f'rule copy\n  command = {python} -c "import shutil, sys; shutil.copy(*sys.argv[1:])" $in $out\n  description = COPY $out',
              f'rule run\n  command = {python} -c "import subprocess, sys; open(sys.argv[2], \'w\').write(\'int embedded() {{ return %d; }}\' % subprocess.call([sys.argv[1]]))" ./$in $out\n  description = RUN $out']
     headers, objects = ['gen/common/common.h'], []
-    (source / 'src' / 'common.in').write_text('common')
-    lines.append('build gen/common/common.h gen/common/common.cc: generate ../../src/common.in\n  target = gen/common/common')
+    # Test data is left out, except for what is needed.
+    (source / 'v8' / 'test').mkdir(parents=True, exist_ok=True)
+    (source / 'v8' / 'test' / 'common.in').write_text('common')
+    (source / 'v8' / 'test' / 'not needed.in').write_text('')
+    lines.append('build gen/common/common.h gen/common/common.cc: generate ../../v8/test/common.in\n  target = gen/common/common')
     for part in range(PARTS):
         (source / 'src' / f'part{part}.in').write_text(f'part{part}')
         name = f'gen/part{part}/part{part}'

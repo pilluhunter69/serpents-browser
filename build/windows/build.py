@@ -131,6 +131,8 @@ def make_part(name, hours):
     started = time.time()
     code = ninja(f'{name}.log', hours, '-f', f'{name}.ninja', f'serpents_{name}')
     print('ninja finished with code', code)
+    if name == 'codegen' and code not in (0, TIME_IS_UP):
+        sys.exit((ROOT / 'build' / 'errors.txt').read_text(encoding='utf-8'))
     part = ROOT / 'build' / 'part'
     part.mkdir(exist_ok=True)
     files = [(file.stat().st_mtime_ns, file.relative_to(OUT).as_posix()) for file in OUT.rglob('*')
@@ -219,9 +221,10 @@ def extract(archive, folder):
 
 
 def files_to_keep():
-    """Everything the next machine needs. Test data is large and only its build files are used."""
-    read_by_gn = {os.path.normcase(os.path.normpath(OUT / name.replace('\\ ', ' ')))
-                  for name in re.split(r'(?<!\\)\s+', (OUT / 'build.ninja.d').read_text(encoding='utf-8')) if name}
+    """Everything the next machine needs. Test data is large and only few of its files are used."""
+    read_by_gn = [name.replace('\\ ', ' ')
+                  for name in re.split(r'(?<!\\)\s+', (OUT / 'build.ninja.d').read_text(encoding='utf-8')) if name]
+    needed = {os.path.normcase(os.path.normpath(OUT / name)) for name in [*read_by_gn, *shards.ninja_inputs(OUT, NINJA)]}
     test_data = tuple(os.path.normcase(SOURCE / name) + os.sep for name in TEST_DATA)
     for folder, folders, names in os.walk(ROOT / 'build'):
         folders[:] = [name for name in folders if name not in ('.git', 'download_cache', 'uc_staging')]
@@ -230,7 +233,7 @@ def files_to_keep():
             path = os.path.join(folder, name)
             if path == os.path.join(ROOT, *SPECIAL_NAMES.split('/')):
                 continue
-            if not is_test_data or os.path.normcase(path) in read_by_gn:
+            if not is_test_data or os.path.normcase(path) in needed:
                 yield os.path.relpath(path, ROOT).replace(os.sep, '/')
 
 
