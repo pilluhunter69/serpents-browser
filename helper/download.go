@@ -76,10 +76,14 @@ func (d *downloader) follow(ctx context.Context, message request) error {
 		d.report(report{State: "found"})
 	case "install-downloader", "update-downloader":
 		d.report(report{State: "installing"})
-		if err := installDownloader(ctx, message.Type == "update-downloader"); err != nil {
+		update := message.Type == "update-downloader"
+		err := installDownloader(ctx, update)
+		missing := findDownloader() == ""
+		// winget also complains when it is there already.
+		if err != nil && (update || missing) {
 			return err
 		}
-		if findDownloader() == "" {
+		if missing {
 			return errors.New("Windows says that it is installed, but it is not there")
 		}
 		d.report(report{State: "found"})
