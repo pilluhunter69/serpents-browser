@@ -40,7 +40,7 @@ export function Discord({ settings: { discord } }: { settings: Settings }) {
   return (
     <>
       <figure class="presence" aria-label="How it looks on Discord">
-        <img src="/art/discord/serpents_logo.png" alt="" onError={(event) => (event.currentTarget.src = '/art/icon.png')} />
+        <img src="/art/discord/serpents_logo.png" alt="" />
         <figcaption>
           <strong>Serpents Browser</strong>
           <span>{activity.details}</span>

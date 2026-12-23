@@ -99,6 +99,8 @@ export async function start({ online = false } = {}) {
     'the background script',
     20
   )
+  // On Windows it can be there a moment before the functions of the browser are.
+  await until(() => worker.evaluate(() => typeof chrome !== 'undefined' && Boolean(chrome.storage)), 'the functions of the background script')
   const problems = []
   let shots = 0
 

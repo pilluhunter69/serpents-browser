@@ -35,7 +35,8 @@ await build({ ...options, entryPoints: { webstore: join(root, 'src/webstore/inde
 cpSync(join(root, 'public'), out, { recursive: true })
 cpSync(join(root, '../assets/logos'), join(out, 'art'), { recursive: true })
 cpSync(join(root, '../assets/fonts'), join(out, 'fonts'), { recursive: true })
-// The pictures for Discord are optional, just like the backgrounds.
+// The pictures for Discord show the logo, unless assets/discord has other ones.
+for (const name of ['serpents_logo.png', 'serpents_icon.png']) cpSync(join(root, '../assets/logos/icon.png'), join(out, 'art/discord', name))
 const discord = join(root, '../assets/discord')
 if (existsSync(discord)) cpSync(discord, join(out, 'art/discord'), { recursive: true })
 

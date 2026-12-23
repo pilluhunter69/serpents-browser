@@ -15,6 +15,18 @@ function Shot($name) {
   $picture.Save("$pwd\shots\$name.png")
 }
 
+function Keys($keys, $seconds = 2) {
+  [System.Windows.Forms.SendKeys]::SendWait($keys)
+  Start-Sleep $seconds
+}
+
+$defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+if (Test-Path $defender) {
+  & $defender -SignatureUpdate | Out-Null
+  $report = & $defender -Scan -ScanType 3 -DisableRemediation -File (Resolve-Path $Installer).Path
+  Check 'Windows Defender finds nothing' ($LASTEXITCODE -eq 0) "(code ${LASTEXITCODE}, $($report | Select-Object -Last 1))"
+}
+
 $application = "$env:LOCALAPPDATA\Serpents Browser\Application"
 $browser = "$application\chrome.exe"
 
@@ -53,6 +65,24 @@ Check 'the tests pass' ($LASTEXITCODE -eq 0)
 node --test online.mjs
 Check 'the tests with the real internet pass' ($LASTEXITCODE -eq 0)
 Pop-Location
+
+# Pictures of what the tests cannot see: menus, private windows and the window itself.
+Start-Process $browser "--user-data-dir=$env:TEMP\serpents-look --no-first-run --start-maximized https://github.com/pilluhunter69/serpents-browser"
+Start-Sleep 10
+Shot 'look-site'
+Keys '%f'
+Shot 'look-menu'
+Keys '{ESC}{ESC}' 1
+Keys '+{F10}'
+Shot 'look-page-menu'
+Keys '{ESC}{ESC}' 1
+Keys '^t' 1
+Keys 'chrome://settings/importData{ENTER}' 4
+Shot 'look-import'
+Keys '^+n' 5
+Shot 'look-private'
+Get-Process chrome, serpents-helper -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 2
 
 $again = Start-Process $Installer '/silent' -PassThru -Wait
 Check 'installing again without a window works' ($again.ExitCode -eq 0) "(code $($again.ExitCode))"
