@@ -2,7 +2,12 @@
 # the web store, search and well-known sites. The pictures are added to the
 # preview on the Releases page.
 name: test-online
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: What to run, for example youtube.mjs
+        default: online.mjs
 permissions:
   contents: write
 
@@ -29,7 +34,7 @@ jobs:
         env:
           SERPENTS_BROWSER: ${{ github.workspace }}/browser/chrome
           SERPENTS_SHOTS: ${{ github.workspace }}/shots
-        run: xvfb-run -s '-screen 0 1400x900x24' bash -c 'openbox & sleep 1; node --test online.mjs'
+        run: xvfb-run -s '-screen 0 1400x900x24' bash -c 'openbox & sleep 1; node ${{ inputs.test == 'online.mjs' && '--test' || '' }} ${{ inputs.test }}'
       - name: Keep the pictures
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
