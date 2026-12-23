@@ -16,6 +16,9 @@ on:
       again:
         description: Chromium version to build again, for example 160.0.8195.40
         default: ''
+      build:
+        description: "Run ID of a finished build to go on with (empty: build it now)"
+        default: ''
       tryout:
         description: Only try the steps with a tiny project. Nothing is packed or published.
         type: boolean
@@ -42,7 +45,7 @@ jobs:
 
   build:
     needs: look
-    if: needs.look.outputs.ref != ''
+    if: needs.look.outputs.ref != '' && !inputs.build
     uses: ./.github/workflows/windows.yml
     with:
       ref: ${{ needs.look.outputs.ref }}
@@ -51,20 +54,21 @@ jobs:
 
   package:
     needs: [look, build]
-    if: ${{ !inputs.tryout }}
+    if: ${{ !cancelled() && !inputs.tryout && needs.look.outputs.ref != '' && (needs.build.result == 'success' || inputs.build) }}
     uses: ./.github/workflows/package.yml
     with:
       ref: ${{ needs.look.outputs.ref }}
-      build: ${{ github.run_id }}
+      build: ${{ inputs.build || github.run_id }}
 
   test:
     needs: package
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
     uses: ./.github/workflows/test-windows.yml
 
   # What was tested is what gets published.
   publish:
     needs: [look, test]
-    if: github.event_name == 'schedule' || inputs.publish
+    if: ${{ !cancelled() && needs.test.result == 'success' && (github.event_name == 'schedule' || inputs.publish) }}
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
