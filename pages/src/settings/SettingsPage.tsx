@@ -7,6 +7,7 @@ import { Advanced } from './sections/Advanced'
 import { Appearance } from './sections/Appearance'
 import { BrowserSection } from './sections/Browser'
 import { Discord } from './sections/Discord'
+import { Import } from './sections/Import'
 import { NewTabSection } from './sections/NewTab'
 import { Privacy } from './sections/Privacy'
 import { Security } from './sections/Security'
@@ -20,6 +21,7 @@ const SECTIONS: { id: string; name: string; view: FunctionComponent<{ settings: 
   { id: 'privacy', name: 'Privacy', view: Privacy },
   { id: 'security', name: 'Security', view: Security },
   { id: 'discord', name: 'Discord', view: Discord },
+  { id: 'import', name: 'Import', view: Import },
   { id: 'advanced', name: 'Advanced', view: Advanced },
   { id: 'about', name: 'About', view: About }
 ]

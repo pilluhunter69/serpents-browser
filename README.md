@@ -37,7 +37,7 @@ Your profile is in `%LOCALAPPDATA%\Serpents Browser\User Data`.
 ## Good to know
 
 - There is no Google sync. Import bookmarks and passwords with
-  **Settings > Browser > Import**. Passwords stay on your computer.
+  **Settings > Import**. Passwords stay on your computer.
 - Netflix and other services with strong copy protection may refuse to play or
   only play in lower quality.
 

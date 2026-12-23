@@ -4,7 +4,7 @@ import { updateSettings, type Settings } from '../lib/settings'
 import { openPage } from '../lib/sites'
 
 const STEPS = [
-  { text: 'Bring bookmarks and passwords from another browser', action: 'Import', url: 'chrome://settings/importData' },
+  { text: 'Bring bookmarks and passwords from another browser', action: 'Import', url: chrome.runtime.getURL('settings.html#import') },
   { text: 'Open links from other apps here', action: 'Make default', url: 'chrome://settings/defaultBrowser' }
 ]
 

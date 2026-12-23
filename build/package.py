@@ -47,7 +47,7 @@ def add_resources(resources, version, system):
     folder.mkdir(parents=True, exist_ok=True)
     program = folder / ('serpents-helper.exe' if system == 'windows' else 'serpents-helper')
     flags = '-s -w' + (' -H=windowsgui' if system == 'windows' else '')
-    run('go', 'build', '-trimpath', '-ldflags', flags, '-o', program, '.', cwd=ROOT / 'helper',
+    run('go', 'build', '-trimpath', '-buildvcs=false', '-ldflags', flags, '-o', program, '.', cwd=ROOT / 'helper',
         env=dict(os.environ, GOOS=system, GOARCH='amd64', CGO_ENABLED='0'))
     (folder / 'com.serpents.helper.json').write_text(json.dumps({
         'name': 'com.serpents.helper',

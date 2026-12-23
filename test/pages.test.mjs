@@ -24,6 +24,10 @@ test('new tab page', async (t) => {
     await tab.waitForSelector('.welcome[open]')
     assert.ok(await tab.$('.welcome input[role=switch]'), 'the switch for Discord is missing')
     await app.shot(tab, 'welcome')
+    await tab.click('.welcome .row .btn')
+    const guide = await until(async () => (await app.browser.pages()).find((page) => page.url().endsWith('/settings.html#import')), 'the import page')
+    await guide.close()
+    await tab.bringToFront()
     await tab.click('.welcome .primary')
     await until(() => app.stored('local', 'welcomed'), 'the remembered welcome')
     await app.shot(tab, 'new-tab')
@@ -129,7 +133,7 @@ test('side strip', async (t) => {
 
 test('settings page', async (t) => {
   const tab = await app.open('settings.html')
-  for (const name of ['appearance', 'new-tab', 'strip', 'browser', 'privacy', 'discord', 'advanced', 'about']) {
+  for (const name of ['appearance', 'new-tab', 'strip', 'browser', 'privacy', 'discord', 'import', 'advanced', 'about']) {
     await tab.evaluate((name) => (location.hash = name), name)
     await sleep(300)
     await app.shot(tab, `settings-${name}`)

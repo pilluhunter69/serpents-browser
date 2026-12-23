@@ -37,7 +37,6 @@ export function BrowserSection() {
       <OpenRow label="Download folder" hint={folder?.value} action="Change" url="chrome://settings/downloads" />
       {ask && <Toggle label="Ask where to save each file" value={ask.value} onChange={ask.set} />}
       <OpenRow label="Default browser" hint="Open links from other apps in Serpents Browser." action="Make default" url="chrome://settings/defaultBrowser" />
-      <OpenRow label="Bookmarks and passwords from another browser" action="Import" url="chrome://settings/importData" />
       <OpenRow label="Languages and spell check" url="chrome://settings/languages" />
     </>
   )
