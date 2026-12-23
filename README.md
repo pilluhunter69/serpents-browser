@@ -15,6 +15,7 @@ Chromium. It runs the same websites and extensions as Chrome.
 - Blocks requests to well-known trackers, and does not report to Google
 - Blocks ads on Twitch, and adds an ad blocker for all other sites with one click
 - Clip button on Twitch that saves the last part of a stream as a video
+- Download button on YouTube
 - Warns about scam sites, fake addresses and fake login pages, and asks before it
   downloads programs from unknown sites
 - Saves memory by putting unused tabs to sleep
@@ -82,9 +83,9 @@ the list. All of this can be switched off and tried out in **Settings > Security
 No browser can recognize every scam. Take care with links from strangers, and never
 paste code or run a program because somebody told you to.
 
-## Ads and clips
+## Ads and videos
 
-All of this is in **Settings > Ads and clips**.
+All of this is in **Settings > Ads and videos**.
 
 - **YouTube and other sites:** the button adds
   [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) from the Chrome Web
@@ -98,6 +99,11 @@ All of this is in **Settings > Ads and clips**.
   the 20 MB that Discord takes without Nitro, there is also a smaller one. A clip is a
   video on your computer and not a link on Twitch, so it also works where the streamer
   switched clips off.
+- **Downloads:** the arrow on the YouTube player saves a video as MP4 or its sound as MP3.
+  The right-click menu of links to videos has it too. [yt-dlp](https://github.com/yt-dlp/yt-dlp)
+  does the work. It is not part of the browser, which offers to install it with winget the
+  first time. YouTube does not allow downloads without permission, so only save what you
+  are allowed to.
 
 ## Discord Rich Presence
 

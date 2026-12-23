@@ -6,30 +6,31 @@ import { keepShippedBackgrounds } from '../lib/backgrounds'
 import { getSettings, onSettings, type Settings } from '../lib/settings'
 import { applyProtection, startProtection } from '../protection'
 import { applyToWindow } from './look'
-import { setUpMenus } from './menus'
+import { applyMenus, watchMenus } from './menus'
 import { updatePresence, watchTabs } from './presence'
+import { applyToSites, serveSites } from './sites'
 import { countBlocked, setTrackerBlocking } from './trackers'
-import { applyToTwitch, serveClips } from './twitch'
 import { scheduleUpdateChecks, watchUpdates } from './updates'
 import { serveWebstoreButton } from './webstore'
 
 async function apply(settings: Settings): Promise<void> {
+  applyMenus(settings)
   await Promise.all([
     applyToWindow(settings),
     setTrackerBlocking(settings.privacy.blockTrackers),
     updatePresence(settings),
     scheduleUpdateChecks(settings.updates.check),
-    applyToTwitch(settings),
+    applyToSites(settings),
     applyProtection(settings)
   ])
 }
 
 startProtection()
 serveWebstoreButton()
-serveClips()
+serveSites()
+watchMenus()
 // Private windows have a copy of this script of their own. All the rest is up to the other one.
 if (!chrome.extension.inIncognitoContext) {
-  setUpMenus()
   watchTabs()
   countBlocked()
   watchUpdates()

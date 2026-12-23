@@ -50,8 +50,9 @@ export interface Settings {
     /** The invite as the second line. Discord hides buttons from their owner, but not this. */
     joinLine: boolean
   }
-  /** See ../background/twitch.ts. */
+  /** See ../background/sites.ts. */
   twitch: { blockAds: boolean; clips: boolean }
+  youtube: { downloads: boolean }
   updates: { check: boolean }
 }
 
@@ -103,6 +104,7 @@ export const DEFAULTS: Settings = {
   security: { scamSites: true, unknownSites: true, programs: true, cleanUp: true, trusted: [] },
   discord: { enabled: true, clientId: '', customStatus: '', fullTitle: false, nameEverySite: false, joinButton: true, joinLine: true },
   twitch: { blockAds: true, clips: true },
+  youtube: { downloads: true },
   updates: { check: true }
 }
 

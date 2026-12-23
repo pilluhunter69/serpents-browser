@@ -3,7 +3,7 @@ import { LENGTH } from '../../clips/recording'
 import { updateSettings, type Settings } from '../../lib/settings'
 import { AdBlocker } from '../AdBlocker'
 
-export function AdsAndClips({ settings: { twitch } }: { settings: Settings }) {
+export function AdsAndVideos({ settings: { twitch, youtube } }: { settings: Settings }) {
   return (
     <>
       <AdBlocker label="Block ads on YouTube and other sites" hint="Adds uBlock Origin Lite from the Chrome Web Store. It is free and keeps itself up to date." />
@@ -18,6 +18,12 @@ export function AdsAndClips({ settings: { twitch } }: { settings: Settings }) {
         hint={`Saves up to ${LENGTH} seconds of a stream as a video on your computer. It also works where the streamer switched clips off. While a stream plays, this needs a bit more memory.`}
         value={twitch.clips}
         onChange={(clips) => void updateSettings({ twitch: { clips } })}
+      />
+      <Toggle
+        label="Download button on YouTube"
+        hint="Saves a video as MP4, or only its sound as MP3. It is also in the right-click menu of links to videos. The first time, it offers to install yt-dlp, a free program that does the work."
+        value={youtube.downloads}
+        onChange={(downloads) => void updateSettings({ youtube: { downloads } })}
       />
     </>
   )

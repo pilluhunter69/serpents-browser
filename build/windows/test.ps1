@@ -77,6 +77,12 @@ node --test online.mjs
 Check 'the tests with the real internet pass' ($LASTEXITCODE -eq 0)
 Pop-Location
 
+# Saving videos needs yt-dlp. The browser offers to install it.
+Push-Location $PSScriptRoot\..\..\test
+node download.mjs
+Check 'videos can be saved' ($LASTEXITCODE -eq 0)
+Pop-Location
+
 # Pictures of what the tests cannot see: menus, private windows and the window itself.
 Start-Process $browser "--user-data-dir=$env:TEMP\serpents-look --no-first-run --start-maximized https://github.com/pilluhunter69/serpents-browser"
 Start-Sleep 10

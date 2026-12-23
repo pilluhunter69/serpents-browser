@@ -7,7 +7,7 @@ can live outside Chromium does, so most changes do not need a new compile.
 patches/serpents   changes to Chromium's own code (window, tabs, colors, name)
 overlay            files that replace Chromium's (icons)
 pages              new tab page, side strip, settings page and background work
-helper             small program that talks to the Discord app and gets updates
+helper             small program for Discord, updates and downloads
 installer          the window shown while the browser is being installed
 test               tests that use the finished browser
 assets             logos, fonts and pictures
@@ -67,7 +67,7 @@ All of it is in `pages/src/protection`, with an overview in `index.ts`.
 
 ## Twitch
 
-`pages/src/background/twitch.ts` runs up to three scripts on Twitch, depending on the
+`pages/src/background/sites.ts` runs up to three scripts on Twitch, depending on the
 settings:
 
 - **`twitch-ads.js`** is `pages/vendor/twitch-ads/vaft.user.js`, the work of others. The
@@ -85,6 +85,16 @@ picture. Only if the quality of the stream changed in between, or for the smalle
 picture is made again.
 
 `test/clips.test.mjs` tries this with a pretend Twitch, `test/twitch.mjs` with the real one.
+
+## Downloads of videos
+
+The button on YouTube (`pages/src/downloads/button.ts`) and the right-click menu open
+`download.html`. That window starts the helper, which runs yt-dlp and tells how far it is
+(`helper/download.go`). If yt-dlp is missing, the helper installs it with winget. Closing the
+window stops the download.
+
+`test/downloads.test.mjs` tries this with a pretend yt-dlp, `test/download.mjs` with the real
+one on Windows.
 
 ## Updates
 

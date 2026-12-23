@@ -20,6 +20,7 @@ await build({
     settings: join(root, 'src/settings/index.tsx'),
     warning: join(root, 'src/warning/index.tsx'),
     question: join(root, 'src/question/index.tsx'),
+    download: join(root, 'src/downloads/index.tsx'),
     background: join(root, 'src/background/index.ts')
   },
   outdir: out,
@@ -39,7 +40,8 @@ await build({
     check: join(root, 'src/check/index.ts'),
     clips: join(root, 'src/clips/player.ts'),
     'clips-bridge': join(root, 'src/clips/bridge.ts'),
-    'clip-editor': join(root, 'src/clips/editor/index.tsx')
+    'clip-editor': join(root, 'src/clips/editor/index.tsx'),
+    'download-button': join(root, 'src/downloads/button.ts')
   },
   outdir: out,
   format: 'iife',

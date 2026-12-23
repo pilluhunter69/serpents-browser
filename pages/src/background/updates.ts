@@ -2,9 +2,9 @@
  * New versions. The helper program downloads the installer and starts it: right
  * away if somebody asks for it, and otherwise when the browser is closed.
  */
+import { HELPER } from '../lib/helper'
 import { getSettings } from '../lib/settings'
 import { checkForUpdate, currentVersion, isNewer, UPDATE_NOW, type Update, type Updating } from '../lib/updates'
-import { HELPER } from './presence'
 
 const ALARM = 'update-check'
 

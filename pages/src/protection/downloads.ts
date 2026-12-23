@@ -2,6 +2,7 @@
  * Asks before a program from an unknown site is downloaded. A website cannot
  * reach the cookies and passwords of other sites, but a program can.
  */
+import { openDialog } from '../lib/dialog'
 import { getSettings } from '../lib/settings'
 import { hostOf } from '../lib/sites'
 import { isOneOf } from './addresses'
@@ -58,18 +59,7 @@ async function ask(item: chrome.downloads.DownloadItem): Promise<void> {
   const question = await questionAbout(item)
   if (!question) return
   await chrome.downloads.pause(item.id).catch(() => undefined)
-  const [width, height] = [500, 360]
-  const { left = 0, top = 0, width: outer = width, height: outerHeight = height } = await chrome.windows.getLastFocused()
-  await chrome.windows.create({
-    url: `question.html?${new URLSearchParams({ ...question })}`,
-    type: 'popup',
-    focused: true,
-    incognito: chrome.extension.inIncognitoContext,
-    width,
-    height,
-    left: Math.round(left + Math.max(0, outer - width) / 2),
-    top: Math.round(top + Math.max(0, outerHeight - height) / 3)
-  })
+  await openDialog(`question.html?${new URLSearchParams({ ...question })}`, 500, 360)
   await new Promise<void>((resolve) => {
     waiting.set(item.id, resolve)
     setTimeout(resolve, LONGEST_WAIT)

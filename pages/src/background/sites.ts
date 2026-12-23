@@ -1,21 +1,32 @@
 /**
+ * Scripts that run on Twitch and YouTube, depending on the settings.
+ *
  * Twitch puts its ads into the stream itself, so blocking requests does not
  * help. A script on the page has to get the stream without them instead. The
- * clip button is a script on the page too (see ../clips).
+ * buttons for clips (../clips) and downloads (../downloads) are scripts too.
  */
 import { LOAD_EDITOR, SAVE_CLIP, type Clip } from '../clips/recording'
+import { DOWNLOAD_PAGE } from '../downloads/message'
+import { openDownload } from '../downloads/window'
 import type { Settings } from '../lib/settings'
 import { save } from '../protection/downloads'
 
-const PAGES = ['https://*.twitch.tv/*']
+type Script = chrome.scripting.RegisteredContentScript
 
-export async function applyToTwitch({ twitch }: Settings): Promise<void> {
-  const scripts: chrome.scripting.RegisteredContentScript[] = []
+const TWITCH = ['https://*.twitch.tv/*']
+
+function scriptsFor({ twitch, youtube }: Settings): Script[] {
+  const scripts: Script[] = []
   // Both change how the player starts, so they have to run before the page. The clip button comes first.
-  const onPage = [...(twitch.clips ? ['clips.js'] : []), ...(twitch.blockAds ? ['twitch-ads.js'] : [])]
-  if (onPage.length) scripts.push({ id: 'twitch', matches: PAGES, js: onPage, allFrames: true, runAt: 'document_start', world: 'MAIN' })
-  if (twitch.clips) scripts.push({ id: 'twitch-clips', matches: PAGES, js: ['clips-bridge.js'], allFrames: true, runAt: 'document_start' })
+  const onTwitch = [...(twitch.clips ? ['clips.js'] : []), ...(twitch.blockAds ? ['twitch-ads.js'] : [])]
+  if (onTwitch.length) scripts.push({ id: 'twitch', matches: TWITCH, js: onTwitch, allFrames: true, runAt: 'document_start', world: 'MAIN' })
+  if (twitch.clips) scripts.push({ id: 'twitch-clips', matches: TWITCH, js: ['clips-bridge.js'], allFrames: true, runAt: 'document_start' })
+  if (youtube.downloads) scripts.push({ id: 'youtube', matches: ['https://www.youtube.com/*'], js: ['download-button.js'], runAt: 'document_idle' })
+  return scripts
+}
 
+export async function applyToSites(settings: Settings): Promise<void> {
+  const scripts = scriptsFor(settings)
   const before = await chrome.scripting.getRegisteredContentScripts()
   const known = (id: string): boolean => before.some((script) => script.id === id)
   const gone = before.map(({ id }) => id).filter((id) => !scripts.some((script) => script.id === id))
@@ -24,10 +35,12 @@ export async function applyToTwitch({ twitch }: Settings): Promise<void> {
   await chrome.scripting.registerContentScripts(scripts.filter(({ id }) => !known(id)))
 }
 
-/** Answers the clip button and the editor. Other scripts of Twitch could send the same messages, so they must not be able to do harm. */
-export function serveClips(): void {
+/** Answers the scripts. Others on the same page could send these messages too, so they must not be able to do harm. */
+export function serveSites(): void {
   chrome.runtime.onMessage.addListener((message: { type?: string } & Partial<Clip>, { tab, frameId, origin }) => {
-    if (tab?.id === undefined || !origin?.endsWith('.twitch.tv')) return
+    if (tab?.id === undefined) return
+    if (origin === 'https://www.youtube.com' && message.type === DOWNLOAD_PAGE && tab.url) void openDownload(tab.url, tab.title)
+    if (!origin?.endsWith('.twitch.tv')) return
     if (message.type === LOAD_EDITOR) {
       // It is a big script, so it only loads when somebody presses the button.
       void chrome.scripting.executeScript({ target: { tabId: tab.id, frameIds: [frameId ?? 0] }, world: 'MAIN', files: ['clip-editor.js'] })
