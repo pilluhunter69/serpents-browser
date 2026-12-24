@@ -90,6 +90,9 @@ func reporter(out io.Writer) func(report) {
 }
 
 func main() {
+	// The browser starts this program in its own folder. An update could not
+	// replace that folder while this or a program started from here works in it.
+	_ = os.Chdir(os.TempDir())
 	requests := make(chan request)
 	go readRequests(os.Stdin, requests)
 	send := reporter(os.Stdout)

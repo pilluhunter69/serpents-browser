@@ -565,6 +565,12 @@ class SetupWindow {
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int) {
+  // Whoever started this may have done it in the folder of the browser, which
+  // could not be replaced then.
+  wchar_t temporary[MAX_PATH + 1];
+  if (GetTempPathW(ARRAYSIZE(temporary), temporary)) {
+    SetCurrentDirectoryW(temporary);
+  }
   // Two installations at the same time would get in each other's way.
   const Handle single(CreateMutexW(nullptr, TRUE, L"SerpentsBrowserSetup"));
   if (GetLastError() == ERROR_ALREADY_EXISTS) {

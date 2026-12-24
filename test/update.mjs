@@ -12,7 +12,7 @@ const update = { version: '99.0.0', url: release.html_url, installer: { address:
 
 const app = await start({ online: true })
 await app.change({})
-const closed = new Promise((resolve) => app.browser.on('disconnected', resolve))
+const closed = new Promise((resolve) => app.browser.process().once('exit', resolve))
 await app.worker.evaluate((update) => chrome.storage.local.set({ update }), update)
 const state = () => app.stored('session', 'updating')
 if (how === 'now') {
