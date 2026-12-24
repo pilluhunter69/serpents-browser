@@ -21,6 +21,9 @@ on:
       build:
         description: "Run ID of a finished build to go on with (empty: build it now)"
         default: ''
+      news:
+        description: What else is new, for the Releases page
+        default: ''
       tryout:
         description: Only try the steps with a tiny project. Nothing is packed or published.
         type: boolean
@@ -77,6 +80,7 @@ jobs:
       CHROMIUM: ${{ needs.look.outputs.chromium }}
       VERSION: ${{ needs.look.outputs.version }}
       BRANCH: ${{ needs.look.outputs.branch }}
+      NEWS: ${{ inputs.news }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -91,7 +95,7 @@ jobs:
         run: |
           gh release download test -p Serpents-Browser-Setup.exe -p Serpents-Browser-portable.zip
           gh release create "v$VERSION" --target "$(git rev-parse HEAD)" --title "Serpents Browser $VERSION" \
-            --notes "Built on Chromium $CHROMIUM, with its newest security fixes." Serpents-Browser-Setup.exe Serpents-Browser-portable.zip
+            --notes "${NEWS:+$NEWS$'\n\n'}Built on Chromium $CHROMIUM, with its newest security fixes." Serpents-Browser-Setup.exe Serpents-Browser-portable.zip
 
   report:
     needs: [look, build, package, test, publish]

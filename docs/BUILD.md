@@ -10,11 +10,11 @@ workflow and press **Run workflow**.
 | `preview-linux` | A quick Linux version to try changes, in the release *preview* |
 | `own-files` | Compiles only the source files we change, to find mistakes within minutes |
 | `restart-windows` | Starts a `windows` build again with the newest changes, without preparing the source again |
-| `package` | Makes the installer from a `windows` build and puts it on the Releases page |
+| `package` | Makes the installer from a `windows` build and puts it into the release *test* |
 | `test-windows` | Installs a release on a fresh Windows machine and uses it |
 | `test-online` | Tries the Linux version with real websites and the web store |
 | `try-installer` | Shows the window of the installer on a Windows machine |
-| `update-chromium` | Looks for a newer Chromium, then does all of the above and publishes a new version |
+| `update-chromium` | Runs every day: looks for a newer Chromium, builds and tests with it, and publishes a new version |
 | `checks` | Runs on every change: pages, Discord helper and scripts |
 
 The compile is split over many machines. One machine prepares the source code,
@@ -28,8 +28,7 @@ number in the address of the run). Then only what changed is compiled again.
 This happens by itself after a `windows` build: `package` adds the pages, the Discord
 helper and the pictures and puts the installer into the release *test*, and
 `test-windows` tries it. After a change to the pages, the helper or the pictures, run
-only `package` again, with the run ID of the last finished `windows` build. Tick
-*Release for everyone* for a version to give to others.
+only `package` again, with the run ID of the last finished `windows` build.
 
 The same on your own computer, with Linux or WSL. An existing installer works as the
 source too, for example to put your own pictures into it:
@@ -42,6 +41,14 @@ python3 build/package.py Serpents-Browser-Setup.exe 1.0.0 dist
 
 Pictures in `assets/backgrounds` and `assets/discord` are used if they are there.
 They are not in this repository, because not all of them are free to share.
+
+## Publishing a change
+
+Every installed browser finds a new version on the Releases page by itself. For a change
+of our own, run `update-chromium` and tick *publish*. Enter the Chromium version from
+`build/base.env` under *again*, the run ID of the last finished `windows` build under
+*build*, and what is new under *news*. It counts up `build/version.txt`, makes the
+installer, tests it and only then publishes it, which takes about half an hour.
 
 ## Tests
 
@@ -68,7 +75,7 @@ Then replace the folder `resources\serpents` next to an installed browser with
 
 ## Updating Chromium
 
-`update-chromium` does it: it enters the newest versions of
+`update-chromium` does it every day: it enters the newest versions of
 [ungoogled-chromium-windows](https://github.com/ungoogled-software/ungoogled-chromium-windows/releases)
 and [ungoogled-chromium-portablelinux](https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases)
 in `build/base.env`, counts up `build/version.txt`, builds, tests and publishes. If
