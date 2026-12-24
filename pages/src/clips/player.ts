@@ -53,8 +53,8 @@ function ask(player: Worker, time: number): Promise<Recording> {
 /** "Name of the channel 2026-12-24 21.45.10" */
 function nameNow(): string {
   const [first = ''] = location.pathname.split('/').filter(Boolean)
-  // Recordings are at /videos/<number> and have the channel in the title.
-  const channel = first === 'videos' ? document.title.match(/ - (\S+) on Twitch$/)?.[1] : first
+  // Recordings are at /videos/<number> and have the channel in the title. Players on other pages have it in their address.
+  const channel = new URLSearchParams(location.search).get('channel') ?? (first === 'videos' ? document.title.match(/ - (\S+) on Twitch$/)?.[1] : first)
   const now = new Date()
   const two = (value: number): string => String(value).padStart(2, '0')
   const date = [now.getFullYear(), two(now.getMonth() + 1), two(now.getDate())].join('-')

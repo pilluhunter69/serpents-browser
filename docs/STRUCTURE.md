@@ -67,7 +67,7 @@ All of it is in `pages/src/protection`, with an overview in `index.ts`.
 
 ## Twitch
 
-`pages/src/background/sites.ts` runs up to three scripts on Twitch, depending on the
+`pages/src/background/sites.ts` runs up to four scripts on Twitch, depending on the
 settings:
 
 - **`twitch-ads.js`** is `pages/vendor/twitch-ads/vaft.user.js`, the work of others. The
@@ -78,13 +78,18 @@ settings:
   the player hands to the browser.
 - **`clips-bridge.js`** (`bridge.ts`) passes on two wishes to the background script: loading
   the editor, and saving a finished clip.
+- **`guest.js`** (`src/guest`) looks for Twitch's notices about a ban. Where they are, it puts
+  in Twitch's own chat and player, in frames with the attribute
+  [credentialless](https://developer.mozilla.org/en-US/docs/Web/Security/IFrame_credentialless).
+  Those have no cookies, so Twitch treats them like a visitor without an account.
 
 The editor (`src/clips/editor`) only loads when somebody presses the button. A clip is cut
 out without touching picture and sound, so it takes a moment and starts at a complete
 picture. Only if the quality of the stream changed in between, or for the smaller file, the
 picture is made again.
 
-`test/clips.test.mjs` tries this with a pretend Twitch, `test/twitch.mjs` with the real one.
+`test/clips.test.mjs` and `test/guest.test.mjs` try this with a pretend Twitch,
+`test/twitch.mjs` with the real one.
 
 ## Downloads of videos
 

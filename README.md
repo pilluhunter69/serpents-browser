@@ -15,6 +15,7 @@ Chromium. It runs the same websites and extensions as Chrome.
 - Blocks requests to well-known trackers, and does not report to Google
 - Blocks ads on Twitch, and adds an ad blocker for all other sites with one click
 - Clip button on Twitch that saves the last part of a stream as a video
+- Chat and streams of Twitch channels that banned you, to watch and read
 - Download button on YouTube
 - Warns about scam sites, fake addresses and fake login pages, and asks before it
   downloads programs from unknown sites
@@ -99,6 +100,10 @@ All of this is in **Settings > Ads and videos**.
   the 20 MB that Discord takes without Nitro, there is also a smaller one. A clip is a
   video on your computer and not a link on Twitch, so it also works where the streamer
   switched clips off.
+- **Channels that banned you:** Twitch hides the chat of such a channel, and its stream too
+  if the streamer wants that. People without an account still see both, so the browser
+  shows them to you the same way, without your login. You cannot write there. Twitch's
+  button to ask for an unban stays below the chat.
 - **Downloads:** the arrow on the YouTube player saves a video as MP4 or its sound as MP3.
   The right-click menu of links to videos has it too. [yt-dlp](https://github.com/yt-dlp/yt-dlp)
   does the work. It is not part of the browser, which offers to install it with winget the

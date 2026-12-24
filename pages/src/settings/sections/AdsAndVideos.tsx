@@ -20,6 +20,12 @@ export function AdsAndVideos({ settings: { twitch, youtube } }: { settings: Sett
         onChange={(clips) => void updateSettings({ twitch: { clips } })}
       />
       <Toggle
+        label="Show Twitch channels that banned you"
+        hint="Twitch hides the chat from people who are banned, and some channels hide the stream too. This shows both the way people without an account see them. You can watch and read, but not write."
+        value={twitch.showBanned}
+        onChange={(showBanned) => void updateSettings({ twitch: { showBanned } })}
+      />
+      <Toggle
         label="Download button on YouTube"
         hint="Saves a video as MP4, or only its sound as MP3. It is also in the right-click menu of links to videos. The first time, it offers to install yt-dlp, a free program that does the work."
         value={youtube.downloads}
