@@ -41,8 +41,8 @@ await tab.evaluateOnNewDocument(() => {
 await tab.goto('https://www.twitch.tv/directory/all?sort=VIEWER_COUNT', { waitUntil: 'load' })
 const path = await until(() => tab.evaluate(() => [...document.querySelectorAll('a[data-a-target="preview-card-image-link"]')][4]?.getAttribute('href')), 'a stream', 30)
 console.log('channel', path)
-await tab.goto(`https://www.twitch.tv${path}`, { waitUntil: 'load' }); await sleep(6000)
-console.log('GATE', await tab.evaluate(() => { const g = document.querySelector('[data-a-target=player-overlay-content-gate]'); return JSON.stringify({ token: window.changedToken, gate: g?.innerText, lines: g?.querySelectorAll('p').length, inPlayer: !!g?.closest('.video-player'), position: g && getComputedStyle(g.closest('.video-player')).position }) }))
+await tab.goto(`https://www.twitch.tv${path}`, { waitUntil: 'load' }); await sleep(9000)
+console.log('GATE', await tab.evaluate(() => { const g = document.querySelector('[data-a-target=player-overlay-content-gate]'); return JSON.stringify({ token: window.changedToken, gate: g?.innerText, html: g?.outerHTML.replace(/ class="[^"]*?(content-overlay[^"]*)"/g, ' class="$1"').replace(/<svg.*?<\/svg>/g, 'SVG').slice(0, 900), inPlayer: !!g?.closest('.video-player'), position: g && getComputedStyle(g.closest('.video-player')).position }) }))
 await tab.evaluate(() => {
   const box = document.querySelector('.chat-room__content')
   let fiber = box[Object.keys(box).find((k) => k.startsWith('__reactFiber'))]
@@ -68,7 +68,7 @@ if (player) {
   console.log('CLIP', file, file && spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,height,duration', '-of', 'compact=p=0:nk=1', join(app.downloads, file)]).stdout.toString().replace(/\n/g, ' + '))
 }
 // Theatre mode, then a normal page.
-await tab.mouse.click(200, 300).catch(() => undefined)
+await tab.evaluate(() => document.activeElement?.blur())
 await tab.keyboard.down('Alt'); await tab.keyboard.press('t'); await tab.keyboard.up('Alt'); await sleep(2500); screen('4-theatre'); await look('theatre')
 await tab.evaluate(() => { const box = document.querySelector('.chat-room__content'); let fiber = box[Object.keys(box).find((k) => k.startsWith('__reactFiber'))]; while (fiber && !fiber.stateNode?.isCurrentUserBanned) fiber = fiber.return; fiber.stateNode.isCurrentUserBanned = () => false; fiber.stateNode.forceUpdate() }).catch((e) => console.log(e.message)); await sleep(3000)
 await look('unbanned'); screen('5-unbanned')
