@@ -42,7 +42,8 @@ await build({
     clips: join(root, 'src/clips/player.ts'),
     'clips-bridge': join(root, 'src/clips/bridge.ts'),
     'clip-editor': join(root, 'src/clips/editor/index.tsx'),
-    'download-button': join(root, 'src/downloads/button.ts')
+    'download-button': join(root, 'src/downloads/button.ts'),
+    guest: join(root, 'src/guest/index.ts')
   },
   outdir: out,
   format: 'iife',

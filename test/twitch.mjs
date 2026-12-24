@@ -19,7 +19,7 @@ function screen(name) {
 
 const app = await start({ online: true })
 await app.change({})
-await until(() => app.worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length === 2), 'the scripts for Twitch')
+await until(() => app.worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).some(({ id }) => id === 'twitch-clips')), 'the scripts for Twitch')
 const tab = await app.browser.newPage()
 const said = []
 tab.on('console', (message) => /AD DEBUG|Mediabunny|clip/i.test(message.text()) && said.push(message.text().slice(0, 300)))

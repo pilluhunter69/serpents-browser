@@ -1,0 +1,30 @@
+<!doctype html>
+<title>banned - Twitch</title>
+<!-- What somebody sees who is banned. The names and the order of the parts are those of Twitch. -->
+<style>
+  body { display: flex; height: 100vh; margin: 0; background: #0e0e10; color: #efeff1; font: 13px sans-serif; }
+  .video-player { position: relative; width: 860px; height: 484px; background: #000; text-align: center; }
+  .chat-room { width: 340px; background: #18181b; }
+  .chat-room__content { position: relative; display: flex; flex-flow: column nowrap; height: 100%; }
+  .overlay { display: flex; align-items: center; justify-content: center; width: 100% !important; height: 100% !important; box-sizing: border-box; padding: 0 20px 20px; overflow: auto; text-align: center; }
+  .column { display: flex; flex-flow: column; flex-shrink: 0; align-items: center; justify-content: center; width: 100% !important; height: 100% !important; }
+</style>
+<div class="video-player" data-a-target="video-player">
+  <video></video>
+  <div class="content-overlay-gate">
+    <div class="content-overlay-gate__content" data-a-target="player-overlay-content-gate" role="dialog">
+      <div><p>You are banned.</p><p>You are unable to watch this channel's stream until a moderator unbans you.</p></div>
+      <button>Browse</button>
+    </div>
+  </div>
+</div>
+<section class="chat-room" data-a-target="chat-theme-dark">
+  <div class="chat-room__content">
+    <div class="overlay">
+      <div class="column">
+        <div><div><svg height="48" width="48"><circle class="banned-chat-overlay__circle" r="20" cx="24" cy="24"></circle></svg></div><div class="banned-chat-overlay__halt">Halt</div></div>
+        <div><p>You are banned from Chat</p><span data-test-selector="banned-user-message">You are unable to participate in this channel's chat until a moderator unbans you.</span> <button data-test-selector="request-unban-link">Request Unban</button></div>
+      </div>
+    </div>
+  </div>
+</section>

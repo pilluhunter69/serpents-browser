@@ -32,7 +32,7 @@ test('an update replaces the background script', { skip: process.env.SERPENTS_ST
 
   restore()
   app = await start({ profile })
-  await until(() => app.worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length === 3), 'the scripts of the new version')
+  await until(() => app.worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length === 4), 'the scripts of the new version')
   const page = await app.open('https://www.twitch.tv/newer')
   assert.equal(await page.evaluate(() => window.Worker.toString().includes('[native code]')), false)
   await app.stop()

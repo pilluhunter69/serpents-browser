@@ -3,22 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { sleep, start, until } from './browser.mjs'
-
-// A small stand-in for Twitch. It plays a stream of 24 seconds the same way.
-const file = (name) => readFileSync(join(import.meta.dirname, 'twitch', name))
-function twitch(request, response) {
-  const { pathname } = new URL(request.url, 'https://www.twitch.tv')
-  response.setHeader('access-control-allow-origin', '*')
-  if (request.headers.host === 'assets.twitch.tv') {
-    const script = pathname.endsWith('.js')
-    response.setHeader('content-type', script ? 'text/javascript' : 'video/mp4')
-    response.end(file(script ? 'player.js' : pathname.slice(1)))
-  } else if (request.headers.host === 'www.twitch.tv') {
-    response.setHeader('content-type', 'text/html')
-    response.end(file('page.html'))
-  } else return false
-  return true
-}
+import { twitch } from './twitch/answer.mjs'
 
 let app
 const scripts = () => app.worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).flatMap(({ js }) => js))

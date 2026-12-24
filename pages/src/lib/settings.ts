@@ -51,7 +51,12 @@ export interface Settings {
     joinLine: boolean
   }
   /** See ../background/sites.ts. */
-  twitch: { blockAds: boolean; clips: boolean }
+  twitch: {
+    blockAds: boolean
+    clips: boolean
+    /** Show chat and stream of channels that banned the user. */
+    showBanned: boolean
+  }
   youtube: { downloads: boolean }
   updates: { check: boolean }
 }
@@ -103,7 +108,7 @@ export const DEFAULTS: Settings = {
   privacy: { blockTrackers: true },
   security: { scamSites: true, unknownSites: true, programs: true, cleanUp: true, trusted: [] },
   discord: { enabled: true, clientId: '', customStatus: '', fullTitle: false, nameEverySite: false, joinButton: true, joinLine: true },
-  twitch: { blockAds: true, clips: true },
+  twitch: { blockAds: true, clips: true, showBanned: true },
   youtube: { downloads: true },
   updates: { check: true }
 }

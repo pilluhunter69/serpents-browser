@@ -3,7 +3,8 @@
  *
  * Twitch puts its ads into the stream itself, so blocking requests does not
  * help. A script on the page has to get the stream without them instead. The
- * buttons for clips (../clips) and downloads (../downloads) are scripts too.
+ * buttons for clips (../clips) and downloads (../downloads) are scripts too, and
+ * so is what shows channels that banned somebody (../guest).
  */
 import { LOAD_EDITOR, SAVE_CLIP, type Clip } from '../clips/recording'
 import { DOWNLOAD_PAGE } from '../downloads/message'
@@ -21,6 +22,7 @@ function scriptsFor({ twitch, youtube }: Settings): Script[] {
   const onTwitch = [...(twitch.clips ? ['clips.js'] : []), ...(twitch.blockAds ? ['twitch-ads.js'] : [])]
   if (onTwitch.length) scripts.push({ id: 'twitch', matches: TWITCH, js: onTwitch, allFrames: true, runAt: 'document_start', world: 'MAIN' })
   if (twitch.clips) scripts.push({ id: 'twitch-clips', matches: TWITCH, js: ['clips-bridge.js'], allFrames: true, runAt: 'document_start' })
+  if (twitch.showBanned) scripts.push({ id: 'twitch-guest', matches: TWITCH, js: ['guest.js'], allFrames: true, runAt: 'document_start' })
   if (youtube.downloads) scripts.push({ id: 'youtube', matches: ['https://www.youtube.com/*'], js: ['download-button.js'], runAt: 'document_idle' })
   return scripts
 }
