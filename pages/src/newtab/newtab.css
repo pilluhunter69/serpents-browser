@@ -296,15 +296,34 @@ body,
   color: var(--text);
 }
 
-.update {
+.update,
+.offer {
   position: absolute;
   top: 16px;
   right: 0;
   left: 0;
   width: fit-content;
   margin: 0 auto;
+}
+
+.update {
   text-decoration: none;
   color: var(--text);
+}
+
+.offer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 220px);
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.offer p {
+  margin-right: 12px;
 }
 
 .customize {
