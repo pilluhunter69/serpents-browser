@@ -185,26 +185,6 @@ index 8efc130eb69255aa36fa0ba4aa317ab60b539d81..7cb5dfd9057b019dd8de71d39730759f
    ]
  
    if (!is_android) {
-diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
-index 42a5109c0a95d60018437ca11c427af01671e14b..a64db2414a5a12e744b8ee6d35eba49af642bade 100644
---- a/chrome/browser/ui/browser_ui_prefs.cc
-+++ b/chrome/browser/ui/browser_ui_prefs.cc
-@@ -11,6 +11,7 @@
- #include "build/branding_buildflags.h"
- #include "build/build_config.h"
- #include "chrome/browser/profiles/profile.h"
-+#include "chrome/browser/ui/serpents_look.h"
- #include "chrome/browser/ui/ui_features.h"
- #include "chrome/browser/upgrade_detector/upgrade_detector.h"
- #include "chrome/common/buildflags.h"
-@@ -33,6 +34,7 @@
- #endif
- 
- void RegisterBrowserPrefs(PrefRegistrySimple* registry) {
-+  serpents::RegisterLookPrefs(registry);
-   registry->RegisterBooleanPref(prefs::kAllowFileSelectionDialogs, true);
- 
- #if !BUILDFLAG(IS_ANDROID)
 diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/color/chrome_color_mixers.cc
 index 721cb586c20bdd4c7ab8a0d6f0d51e9041b486e5..f7cddfe35bdea89f23cf54a0e32a24a97e6b3920 100644
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
