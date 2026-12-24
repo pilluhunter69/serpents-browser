@@ -59,10 +59,11 @@ test('a channel that banned the user', async (t) => {
     assert.match(await until(() => readdirSync(app.downloads).find((name) => name.endsWith('.mp4')), 'the file'), /^banned /)
   })
   await t.test('the frames go when the notices do', async () => {
-    await tab.evaluate(() => document.querySelector('.content-overlay-gate').remove())
-    await until(() => guests(tab).length === 1, 'the stream to go')
     await tab.evaluate(() => document.querySelector('.overlay').remove())
-    await until(() => guests(tab).length === 0, 'the chat to go')
+    await until(() => guests(tab).length === 1, 'the chat to go')
+    // Other notices of the player have one sentence and a button.
+    await tab.evaluate(() => document.querySelector('.content-overlay-gate span').remove())
+    await until(() => guests(tab).length === 0, 'the stream to go')
   })
   await tab.close()
 })

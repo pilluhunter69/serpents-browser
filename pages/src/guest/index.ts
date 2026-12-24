@@ -16,8 +16,9 @@ const AROUND = `
   .chat-room__content > iframe[name=${NAME}] { flex: 1 1 0; width: 100%; min-height: 0; border: 0; }
   .video-player > iframe[name=${NAME}] { position: absolute; z-index: 10; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }`
 
-// The page has a title for the chat already, and the box for messages needs a login.
-const INSIDE = '.consent-banner, .stream-chat-header, .chat-input, .snackbar-overlay__list { display: none !important; }'
+// The page has a title for the chat already, and the box for messages needs a login. Rules of Twitch
+// for these are important too, so they only lose against more exact ones.
+const INSIDE = ':root :is(.consent-banner, .stream-chat-header, .chat-input, .snackbar-overlay__list) { display: none !important; }'
 
 interface Place {
   box: Element
@@ -27,8 +28,10 @@ interface Place {
   address: string
 }
 
+const findChatNotice = (): Element | null | undefined => document.querySelector('.banned-chat-overlay__halt')?.closest('.chat-room__content > *')
+
 function chatOf(channel: string): Place | null {
-  const notice = document.querySelector('.banned-chat-overlay__halt')?.closest('.chat-room__content > *')
+  const notice = findChatNotice()
   if (!notice) return null
   const dark = notice.closest('[data-a-target=chat-theme-dark]') ? '&darkpopout' : ''
   return { box: notice.parentElement!, before: notice, title: 'Chat without your account', address: `https://www.twitch.tv/embed/${channel}/chat?parent=www.twitch.tv${dark}` }
@@ -36,8 +39,8 @@ function chatOf(channel: string): Place | null {
 
 function streamOf(channel: string): Place | null {
   const notice = document.querySelector('.video-player [data-a-target=player-overlay-content-gate]')
-  // The player shows such a notice for other reasons too. Only the one about a ban has two lines.
-  if (!notice || notice.querySelectorAll('p').length < 2) return null
+  // The player has such notices for other reasons too. When the chat is closed, only the number of sentences tells: a ban has two.
+  if (!notice || !(findChatNotice() || notice.querySelectorAll('.content-overlay-gate__allow-pointers:not(:has(*))').length > 1)) return null
   return { box: notice.closest('.video-player')!, before: null, title: 'Stream without your account', address: `https://player.twitch.tv/?channel=${channel}&parent=www.twitch.tv` }
 }
 
