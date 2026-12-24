@@ -4,8 +4,10 @@
   body { display: flex; flex-direction: column; height: 100vh; margin: 0; background: #18181b; color: #efeff1; font: 13px sans-serif; }
   .consent-banner { height: 200px; background: #451093; }
   .chat-list--default { flex: 1; }
+  /* Twitch has such rules for most parts. */
+  .block { display: block !important; }
 </style>
-<div class="consent-banner">Cookies and Advertising Choices <button>Proceed</button></div>
-<div class="stream-chat-header">Stream Chat</div>
+<div class="block consent-banner">Cookies and Advertising Choices <button>Proceed</button></div>
+<div class="block stream-chat-header">Stream Chat</div>
 <div class="chat-list--default"><div class="chat-line__message">someone: hello</div></div>
-<div class="chat-input"><textarea placeholder="Send a message"></textarea></div>
+<div class="block chat-input"><textarea placeholder="Send a message"></textarea></div>
