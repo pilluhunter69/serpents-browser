@@ -1,4 +1,5 @@
-# Looks for a newer Chromium every day. If there is one, this builds the browser
+# Looks for a newer Chromium every three hours. GitHub starts such runs late or skips
+# some, so once a day would not be enough. If there is one, this builds the browser
 # with it, tests it on Windows and publishes a new version. All of that takes about
 # seven hours. The browser then finds the new version by itself.
 #
@@ -8,7 +9,7 @@
 name: update-chromium
 on:
   schedule:
-    - cron: '23 3 * * *'
+    - cron: '7 */3 * * *'
   workflow_dispatch:
     inputs:
       publish:

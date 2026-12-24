@@ -14,7 +14,7 @@ workflow and press **Run workflow**.
 | `test-windows` | Installs a release on a fresh Windows machine and uses it |
 | `test-online` | Tries the Linux version with real websites and the web store |
 | `try-installer` | Shows the window of the installer on a Windows machine |
-| `update-chromium` | Runs every day: looks for a newer Chromium, builds and tests with it, and publishes a new version |
+| `update-chromium` | Runs every three hours: looks for a newer Chromium, builds and tests with it, and publishes a new version |
 | `checks` | Runs on every change: pages, Discord helper and scripts |
 
 The compile is split over many machines. One machine prepares the source code,
@@ -75,7 +75,7 @@ Then replace the folder `resources\serpents` next to an installed browser with
 
 ## Updating Chromium
 
-`update-chromium` does it every day: it enters the newest versions of
+`update-chromium` does it by itself: it enters the newest versions of
 [ungoogled-chromium-windows](https://github.com/ungoogled-software/ungoogled-chromium-windows/releases)
 and [ungoogled-chromium-portablelinux](https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases)
 in `build/base.env`, counts up `build/version.txt`, builds, tests and publishes. If
