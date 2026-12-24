@@ -47,7 +47,8 @@ They are not in this repository, because not all of them are free to share.
 Every installed browser finds a new version on the Releases page by itself. For a change
 of our own, run `update-chromium` and tick *publish*. Enter the Chromium version from
 `build/base.env` under *again*, the run ID of the last finished `windows` build under
-*build*, and what is new under *news*. It counts up `build/version.txt`, makes the
+*build*, and what is new under *news*. It publishes the version in
+`build/version.txt`, or the next one if that is out already. It makes the
 installer, tests it and only then publishes it, which takes about half an hour.
 
 ## Tests
