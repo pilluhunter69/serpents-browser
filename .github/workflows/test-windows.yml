@@ -29,9 +29,5 @@ jobs:
         with: { node-version: 24 }
       - run: gh release download $env:RELEASE -p Serpents-Browser-Setup.exe
         env: { GH_TOKEN: '${{ github.token }}' }
-      - run: build\windows\test.ps1 .\Serpents-Browser-Setup.exe
+      - run: build\windows\real-update.ps1
         env: { GH_TOKEN: '${{ github.token }}' }
-      - name: Keep the pictures
-        if: always()
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: Compress-Archive shots pictures-windows.zip; gh release upload $env:RELEASE pictures-windows.zip --clobber
