@@ -1,12 +1,14 @@
-# Looks for a newer Chromium. If there is one, this builds the browser with it,
-# tests it on Windows and publishes a new version. All of that takes about seven
-# hours. The browser then finds the new version by itself.
+# Looks for a newer Chromium every day. If there is one, this builds the browser
+# with it, tests it on Windows and publishes a new version. All of that takes about
+# seven hours. The browser then finds the new version by itself.
 #
 # Nothing is published when our changes do not fit the new Chromium or a test
 # fails. Then there is an issue about it, and the branch "chromium-..." has the
 # version that was tried.
 name: update-chromium
 on:
+  schedule:
+    - cron: '23 3 * * *'
   workflow_dispatch:
     inputs:
       publish:

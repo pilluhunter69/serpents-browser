@@ -1,5 +1,6 @@
 // Bundles the pages into dist/serpents, the folder that ships in
 // resources/serpents next to the browser. Usage: node build.mjs [version]
+import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -98,5 +99,11 @@ if (existsSync(backgrounds)) {
     .map((file) => ({ file, name: names[file]?.name ?? nameOf(file), title: names[file]?.title ?? null }))
 }
 writeFileSync(join(out, 'backgrounds', 'index.json'), JSON.stringify(list, null, 2))
-writeFileSync(join(out, 'version.json'), JSON.stringify({ version }) + '\n')
+
+// The browser stores the background script and only reads it again when this second
+// version changes, so it has to be a different one for every script. It must be a
+// number like 1.0.5.12345.
+const digest = createHash('sha256').update(readFileSync(join(out, 'background.js'))).digest()
+const extension = `${/^\d+(\.\d+){2}$/.test(version) ? version : '0.0.0'}.${digest.readUInt16BE()}`
+writeFileSync(join(out, 'version.json'), JSON.stringify({ version, extension }) + '\n')
 console.log(`pages ${version}: ${readdirSync(out).length} entries, ${list.length} backgrounds`)

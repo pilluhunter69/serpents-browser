@@ -4,7 +4,7 @@
 //   SERPENTS_BROWSER   path of the browser (chrome or chrome.exe)
 //   SERPENTS_SHOTS     folder for screenshots of the pages (optional)
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import https from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -49,8 +49,9 @@ function page({ host, url }) {
 /**
  * With "online" the browser uses the real internet instead of the pretend one.
  * "answer" can answer requests in place of the pretend one; it returns whether it did.
+ * "profile" is a folder to use and keep, for tests that start the browser again.
  */
-export async function start({ online = false, answer } = {}) {
+export async function start({ online = false, answer, profile: kept } = {}) {
   const executablePath = process.env.SERPENTS_BROWSER
   if (!executablePath) throw new Error('set SERPENTS_BROWSER to the path of the browser')
   const folder = mkdtempSync(join(tmpdir(), 'serpents-test-'))
@@ -76,11 +77,12 @@ export async function start({ online = false, answer } = {}) {
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 
-  const profile = join(folder, 'profile')
+  const profile = kept ?? join(folder, 'profile')
   const downloads = join(folder, 'downloads')
   mkdirSync(downloads)
+  const preferences = join(profile, 'Default', 'Preferences')
   mkdirSync(join(profile, 'Default'), { recursive: true })
-  writeFileSync(join(profile, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: downloads, prompt_for_download: false } }))
+  if (!existsSync(preferences)) writeFileSync(preferences, JSON.stringify({ download: { default_directory: downloads, prompt_for_download: false } }))
   const browser = await puppeteer.launch({
     executablePath,
     userDataDir: profile,

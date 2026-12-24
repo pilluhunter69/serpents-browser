@@ -32,7 +32,19 @@ export async function applyToSites(settings: Settings): Promise<void> {
   const gone = before.map(({ id }) => id).filter((id) => !scripts.some((script) => script.id === id))
   if (gone.length) await chrome.scripting.unregisterContentScripts({ ids: gone })
   await chrome.scripting.updateContentScripts(scripts.filter(({ id }) => known(id)))
-  await chrome.scripting.registerContentScripts(scripts.filter(({ id }) => !known(id)))
+  const added = scripts.filter(({ id }) => !known(id))
+  await chrome.scripting.registerContentScripts(added)
+  for (const script of added) await addToOpenTabs(script)
+}
+
+/** After an update the browser opens its old tabs before the scripts are there. */
+async function addToOpenTabs({ matches, js = [], world, id }: Script): Promise<void> {
+  for (const tab of await chrome.tabs.query({ url: matches })) {
+    if (tab.id === undefined || tab.discarded) continue
+    // Those for Twitch have to run before the page. The bridge comes with the new page too.
+    if (world === 'MAIN') await chrome.tabs.reload(tab.id)
+    else if (id !== 'twitch-clips') await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: js }).catch(() => undefined)
+  }
 }
 
 /** Answers the scripts. Others on the same page could send these messages too, so they must not be able to do harm. */

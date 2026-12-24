@@ -250,7 +250,7 @@ index e205ede3a3f78a8ba2bfe42c554ae53275819a1d..ab30f0962a9a77269daaea0e4981f189
        extension_misc::kAssessmentAssistantExtensionId,
        extension_misc::kAccessibilityCommonExtensionId,
 diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/extensions/component_loader.cc
-index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..1b139d785deeef5dae849ca0bc7420a714e5cd2e 100644
+index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..b0b5fcaf3055167e395412c2a9cb9b2974a8cd9f 100644
 --- a/chrome/browser/extensions/component_loader.cc
 +++ b/chrome/browser/extensions/component_loader.cc
 @@ -32,6 +32,7 @@
@@ -261,21 +261,50 @@ index 0ef2f70e5e432dd3f3f588102ec8b0d80f693683..1b139d785deeef5dae849ca0bc7420a7
  #include "chrome/browser/profiles/profile.h"
  #include "chrome/common/channel_info.h"
  #include "chrome/common/chrome_features.h"
-@@ -712,6 +713,8 @@ void ComponentLoader::AddDefaultComponentExtensions(
+@@ -229,6 +230,29 @@ bool IsNormalSession() {
+ }
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
++// The manifest of the Serpents pages, with the version of the files on the disk.
++// Chromium stores the background script and goes on with that copy until the
++// version changes, so without this an update would keep the old one.
++base::DictValue SerpentsManifest() {
++  base::DictValue manifest =
++      *base::JSONReader::ReadDict(serpents::kExtensionManifest,
++                                  base::JSON_PARSE_CHROMIUM_EXTENSIONS);
++  base::FilePath resources;
++  std::string text;
++  if (base::PathService::Get(chrome::DIR_RESOURCES, &resources) &&
++      base::ReadFileToString(resources.Append(serpents::kExtensionFolder)
++                                 .Append(FILE_PATH_LITERAL("version.json")),
++                             &text)) {
++    const std::optional<base::DictValue> file = base::JSONReader::ReadDict(
++        text, base::JSON_PARSE_CHROMIUM_EXTENSIONS);
++    const std::string* version = file ? file->FindString("extension") : nullptr;
++    if (version && base::Version(*version).IsValid()) {
++      manifest.Set("version", *version);
++    }
++  }
++  return manifest;
++}
++
+ }  // namespace
+ 
+ ComponentLoader::ComponentExtensionInfo::ComponentExtensionInfo(
+@@ -712,6 +736,7 @@ void ComponentLoader::AddDefaultComponentExtensions(
  #endif  // BUILDFLAG(IS_CHROMEOS)
  
    if (!skip_session_components) {
-+    Add(serpents::kExtensionManifest,
-+        base::FilePath(serpents::kExtensionFolder));
++    Add(SerpentsManifest(), base::FilePath(serpents::kExtensionFolder));
      AddWebStoreApp();
  #if BUILDFLAG(IS_CHROMEOS)
      AddChromeApp();
 diff --git a/chrome/browser/extensions/serpents_extension.h b/chrome/browser/extensions/serpents_extension.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..7dd8f52c7fa3d75dc77a6e0d97f76044b7b863d7
+index 0000000000000000000000000000000000000000..9cfb8f71ec2c5ba840c1bf6a34cef1ee30fb279d
 --- /dev/null
 +++ b/chrome/browser/extensions/serpents_extension.h
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,91 @@
 +// Serpents Browser
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -309,6 +338,7 @@ index 0000000000000000000000000000000000000000..7dd8f52c7fa3d75dc77a6e0d97f76044
 +inline constexpr base::FilePath::CharType kHelperFolder[] =
 +    FILE_PATH_LITERAL("serpents_helper");
 +
++// The version is only a placeholder: component_loader.cc takes the one of the files.
 +inline constexpr char kExtensionManifest[] =
 +    R"({
 +  "manifest_version": 3,
