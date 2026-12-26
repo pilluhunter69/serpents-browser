@@ -17,7 +17,6 @@ Chromium. It runs the same websites and extensions as Chrome.
 - Clip button on Twitch that saves the last part of a stream as a video
 - Chat and streams of Twitch channels that banned you, to watch and read
 - Download button on YouTube
-- SoundCloud with the layout of a music player
 - Warns about scam sites, fake addresses and fake login pages, and asks before it
   downloads programs from unknown sites
 - Saves memory by putting unused tabs to sleep
@@ -110,10 +109,6 @@ All of this is in **Settings > Ads and videos**.
   does the work. It is not part of the browser, which offers to install it with winget the
   first time. YouTube does not allow downloads without permission, so only save what you
   are allowed to.
-- **SoundCloud:** your library is on the left, songs are in lists, and the controls are in
-  the middle at the bottom. It is still SoundCloud's own site with your account, only the
-  look is different. Songs that SoundCloud sends with copy protection do not play in this
-  browser, with or without the look.
 
 ## Discord Rich Presence
 

@@ -91,16 +91,6 @@ picture is made again.
 `test/clips.test.mjs` and `test/guest.test.mjs` try this with a pretend Twitch,
 `test/twitch.mjs` with the real one.
 
-## SoundCloud
-
-`pages/src/soundcloud` gives the site another look. `look.css` moves and colors its parts, but
-only under the class `serpents-music`. `index.ts` sets that class and adds the list on the left
-(`side.ts`). If the page does not have the parts that the look needs, or a frame covers it, the
-class goes away again and the site looks as always. So after a big change of SoundCloud's site
-people see the normal site and not a broken one.
-
-`test/soundcloud.test.mjs` tries this with a small pretend SoundCloud.
-
 ## Downloads of videos
 
 The button on YouTube (`pages/src/downloads/button.ts`) and the right-click menu open
