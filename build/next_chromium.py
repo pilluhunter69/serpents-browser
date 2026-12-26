@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Looks for a newer Chromium for the workflow "update-chromium".
 
-If there is one, this writes it to base.env, counts up the version of the browser
+If there is one, this writes it to base.env, gives the browser its next version
 (version.txt), commits that to a branch of its own and tells the workflow which
 commit to build ("ref"). A Chromium that was tried before is not tried again, unless
 its branch is deleted. Usage: next_chromium.py [CHROMIUM_TO_BUILD_AGAIN]
@@ -32,10 +32,12 @@ def tags(project, pattern):
 
 
 def next_version():
-    """Counts one up in version.txt."""
-    major, minor, patch = numbers(VERSION.read_text(encoding='utf-8'))
-    version = f'{major}.{minor}.{patch + 1}'
-    VERSION.write_text(version + '\n', encoding='utf-8')
+    """The version in version.txt, counted one up if that one is published already."""
+    version = VERSION.read_text(encoding='utf-8').strip()
+    if output('git', 'ls-remote', 'origin', f'refs/tags/v{version}'):
+        major, minor, patch = numbers(version)
+        version = f'{major}.{minor}.{patch + 1}'
+        VERSION.write_text(version + '\n', encoding='utf-8')
     return version
 
 
@@ -61,7 +63,8 @@ def main():
     ENV.write_text(text, encoding='utf-8')
     version = next_version()
     author = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com']
-    output('git', *author, 'commit', '-am', f'Version {version}: Chromium {chromium}')
+    # Nothing changes when a version of our own is published with the same Chromium.
+    output('git', *author, 'commit', '--allow-empty', '-am', f'Version {version}: Chromium {chromium}')
     output('git', 'push', '--force', 'origin', f'HEAD:refs/heads/{branch}')
     result = {'ref': output('git', 'rev-parse', 'HEAD').strip(), 'branch': branch, 'chromium': chromium, 'version': version}
     print(result)

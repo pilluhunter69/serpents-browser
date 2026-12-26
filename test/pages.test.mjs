@@ -32,6 +32,15 @@ test('new tab page', async (t) => {
     await until(() => app.stored('local', 'welcomed'), 'the remembered welcome')
     await app.shot(tab, 'new-tab')
   })
+  await t.test('offers an ad blocker until it is there or declined', async () => {
+    await tab.waitForSelector('.offer')
+    await app.shot(tab, 'newtab-offer')
+    await tab.click('.offer .btn:not(.primary)')
+    await until(async () => !(await tab.$('.offer')), 'the offer to go away')
+    await tab.reload()
+    await sleep(500)
+    assert.equal(await tab.$('.offer'), null)
+  })
   await t.test('adds and removes a favorite', async () => {
     const count = (await tab.$$('.favorites .name')).length
     await tab.click('.tile.add')

@@ -50,8 +50,9 @@ function page({ host, url }) {
  * With "online" the browser uses the real internet instead of the pretend one.
  * "answer" can answer requests in place of the pretend one; it returns whether it did.
  * "profile" is a folder to use and keep, for tests that start the browser again.
+ * "options" are more options for the browser.
  */
-export async function start({ online = false, answer, profile: kept } = {}) {
+export async function start({ online = false, answer, profile: kept, options = [] } = {}) {
   const executablePath = process.env.SERPENTS_BROWSER
   if (!executablePath) throw new Error('set SERPENTS_BROWSER to the path of the browser')
   const folder = mkdtempSync(join(tmpdir(), 'serpents-test-'))
@@ -95,6 +96,7 @@ export async function start({ online = false, answer, profile: kept } = {}) {
       `--user-data-dir=${profile}`,
       '--no-first-run',
       '--window-size=1400,880',
+      ...options,
       ...(online ? [] : ['--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=MAP * 127.0.0.1:${server.address().port}`]),
       ...(process.platform === 'linux' ? ['--no-sandbox'] : [])
     ]

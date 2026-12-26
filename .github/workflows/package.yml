@@ -1,8 +1,8 @@
-# Makes the installer from a finished "windows" build and puts it on the
-# Releases page. This is quick, so a change to the pages, the Discord helper or
+# Makes the installer from a finished "windows" build and puts it into the
+# release "test". This is quick, so a change to the pages, the Discord helper or
 # the installer does not need a new "windows" build.
 #
-# Runs by itself after every "windows" build and makes a test version.
+# Runs by itself after every "windows" build.
 name: package
 on:
   workflow_run:
@@ -17,10 +17,6 @@ on:
         description: "Version, for example 1.0.0 (empty: the one in build/version.txt)"
         required: false
         default: ''
-      final:
-        description: Release for everyone (it waits as a draft until you publish it)
-        type: boolean
-        default: false
   workflow_call:
     inputs:
       build: { type: string, required: true }
@@ -44,18 +40,9 @@ jobs:
       - run: npm ci --prefix pages
       - uses: actions/download-artifact@v4
         with: { name: browser-windows, path: browser, run-id: '${{ inputs.build || github.event.workflow_run.id }}', github-token: '${{ github.token }}' }
-      - run: |
-          echo "VERSION=${VERSION:-$(cat build/version.txt)}" >> "$GITHUB_ENV"
-          python3 build/package.py browser "${VERSION:-$(cat build/version.txt)}" dist
+      - run: python3 build/package.py browser "${VERSION:-$(cat build/version.txt)}" dist
         env: { VERSION: '${{ inputs.version }}' }
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FINAL: ${{ inputs.final }}
+      - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          if [ "$FINAL" = true ]; then
-            gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Serpents Browser $VERSION" --generate-notes dist/*
-          else
-            gh release view test >/dev/null 2>&1 || gh release create test --prerelease --title "Test version for Windows" --notes "For trying out changes. Not finished."
-            gh release upload test dist/* --clobber
-          fi
+          gh release view test >/dev/null 2>&1 || gh release create test --prerelease --title "Test version for Windows" --notes "For trying out changes. Not finished."
+          gh release upload test dist/* --clobber

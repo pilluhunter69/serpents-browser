@@ -1,4 +1,5 @@
-# Looks for a newer Chromium every day. If there is one, this builds the browser
+# Looks for a newer Chromium every three hours. GitHub starts such runs late or skips
+# some, so once a day would not be enough. If there is one, this builds the browser
 # with it, tests it on Windows and publishes a new version. All of that takes about
 # seven hours. The browser then finds the new version by itself.
 #
@@ -8,7 +9,7 @@
 name: update-chromium
 on:
   schedule:
-    - cron: '23 3 * * *'
+    - cron: '7 */3 * * *'
   workflow_dispatch:
     inputs:
       publish:
@@ -20,6 +21,9 @@ on:
         default: ''
       build:
         description: "Run ID of a finished build to go on with (empty: build it now)"
+        default: ''
+      news:
+        description: What else is new, for the Releases page
         default: ''
       tryout:
         description: Only try the steps with a tiny project. Nothing is packed or published.
@@ -77,6 +81,7 @@ jobs:
       CHROMIUM: ${{ needs.look.outputs.chromium }}
       VERSION: ${{ needs.look.outputs.version }}
       BRANCH: ${{ needs.look.outputs.branch }}
+      NEWS: ${{ inputs.news }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -91,7 +96,7 @@ jobs:
         run: |
           gh release download test -p Serpents-Browser-Setup.exe -p Serpents-Browser-portable.zip
           gh release create "v$VERSION" --target "$(git rev-parse HEAD)" --title "Serpents Browser $VERSION" \
-            --notes "Built on Chromium $CHROMIUM, with its newest security fixes." Serpents-Browser-Setup.exe Serpents-Browser-portable.zip
+            --notes "${NEWS:+$NEWS$'\n\n'}Built on Chromium $CHROMIUM, with its newest security fixes." Serpents-Browser-Setup.exe Serpents-Browser-portable.zip
 
   report:
     needs: [look, build, package, test, publish]

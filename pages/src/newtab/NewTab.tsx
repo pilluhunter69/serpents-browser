@@ -4,6 +4,7 @@ import { findBackground, type Background } from '../lib/backgrounds'
 import { useSettings, useStored } from '../lib/hooks'
 import { openPage } from '../lib/sites'
 import type { Update } from '../lib/updates'
+import { AdBlockerOffer } from './AdBlockerOffer'
 import { Clock } from './Clock'
 import { Customize } from './Customize'
 import { Favorites } from './Favorites'
@@ -69,7 +70,8 @@ export function NewTab() {
         )}
       </div>
 
-      {update && <UpdateButton update={update} />}
+      {/* Both go to the top, and an update is more important. */}
+      {update ? <UpdateButton update={update} /> : <AdBlockerOffer />}
 
       <nav class="tools">
         <button title="Customize this page" aria-label="Customize this page" aria-expanded={customizing} onClick={() => setCustomizing(!customizing)}>

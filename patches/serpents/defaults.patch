@@ -31,6 +31,35 @@ index baafdd5df45f2bd5d8bad50e70f0727b28a01348..ef8a6939376761df1d9c611b1f35325a
    // No allowed install sites specified, disallow by default.
    if (!global_settings_->install_sources.has_value())
      return false;
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+index 42a5109c0a95d60018437ca11c427af01671e14b..7fc1b7a378ef2f9f23e04df4242ef0b18b161c76 100644
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -11,6 +11,7 @@
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/serpents_look.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/upgrade_detector/upgrade_detector.h"
+ #include "chrome/common/buildflags.h"
+@@ -33,6 +34,7 @@
+ #endif
+ 
+ void RegisterBrowserPrefs(PrefRegistrySimple* registry) {
++  serpents::RegisterLookPrefs(registry);
+   registry->RegisterBooleanPref(prefs::kAllowFileSelectionDialogs, true);
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+@@ -158,7 +160,7 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
+                                 false);
+ #endif
+   registry->RegisterStringPref(prefs::kWebRTCIPHandlingPolicy,
+-                               blink::kWebRTCIPHandlingDisableNonProxiedUdp);
++                               blink::kWebRTCIPHandlingDefault);
+   registry->RegisterListPref(prefs::kWebRTCIPHandlingUrl, base::ListValue());
+   registry->RegisterBooleanPref(prefs::kWebRTCPostQuantumKeyAgreement, false);
+   registry->RegisterStringPref(prefs::kWebRTCUDPPortRange, std::string());
 diff --git a/chrome/browser/ui/startup/infobar_utils.cc b/chrome/browser/ui/startup/infobar_utils.cc
 index 1604b96400e94f2b939c1ee91f8679916d034393..7359677f94ff20c859feaf9f1330ce3469e3c3b6 100644
 --- a/chrome/browser/ui/startup/infobar_utils.cc
@@ -139,3 +168,57 @@ index 8effd2c5e03c16a04cec33db9ea49343e6aa65f2..a1d12c38c58d6be733d07be4b3cc36dc
    registry->RegisterIntegerPref(
        kMemorySaverModeAggressiveness,
        static_cast<int>(MemorySaverModeAggressiveness::kMedium));
+diff --git a/third_party/blink/renderer/modules/mediastream/media_stream_renderer_factory.cc b/third_party/blink/renderer/modules/mediastream/media_stream_renderer_factory.cc
+index 459dcda3b891bf708b89477c9fd645a6f24e3ff0..e4cd79209202e3bb172e3aeba55e5f305dc75b10 100644
+--- a/third_party/blink/renderer/modules/mediastream/media_stream_renderer_factory.cc
++++ b/third_party/blink/renderer/modules/mediastream/media_stream_renderer_factory.cc
+@@ -32,21 +32,6 @@ namespace blink {
+ 
+ namespace {
+ 
+-// Returns a valid session id if a single WebRTC capture device is currently
+-// open (and then the matching session_id), otherwise 0.
+-// This is used to pass on a session id to an audio renderer, so that audio will
+-// be rendered to a matching output device, should one exist.
+-// Note that if there are more than one open capture devices the function
+-// will not be able to pick an appropriate device and return 0.
+-base::UnguessableToken GetSessionIdForWebRtcAudioRenderer(
+-    ExecutionContext& context) {
+-  WebRtcAudioDeviceImpl* audio_device =
+-      PeerConnectionDependencyFactory::From(context).GetWebRtcAudioDevice();
+-  return audio_device
+-             ? audio_device->GetAuthorizedDeviceSessionIdForAudioRenderer()
+-             : base::UnguessableToken();
+-}
+-
+ void SendLogMessage(const String& message) {
+   WebRtcLogMessage("MSRF::" + message.Utf8());
+ }
+@@ -175,8 +160,10 @@ MediaStreamRendererFactory::GetAudioRenderer(
+             .GetWebRtcSignalingTaskRunner(),
+         web_stream, *web_frame,
+ 
+-        GetSessionIdForWebRtcAudioRenderer(*frame->DomWindow()),
+-        String(device_id), std::move(on_render_error_callback));
++        // Voices play where all other sound plays. The speaker that belongs to
++        // the mic can be one that nobody hears, like a virtual audio cable.
++        base::UnguessableToken(), String(device_id),
++        std::move(on_render_error_callback));
+ 
+     if (!audio_device->SetAudioRenderer(renderer.get())) {
+       SendLogMessage(
+diff --git a/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc b/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
+index ba3d20ad79814c913338e35467f3f04e632b52e8..e220bf37ec62c8e24bda7f40dfb45ff8151243f0 100644
+--- a/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
++++ b/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
+@@ -1108,6 +1108,10 @@ PeerConnectionDependencyFactory::CreatePortAllocator(
+         case mojom::blink::WebRtcIpHandlingPolicy::kDefault:
+           port_config.enable_multiple_routes = true;
+           port_config.enable_nonproxied_udp = true;
++          // Sites that may not use the mic or camera do not get the address
++          // of the computer in the local network. The base project builds
++          // without mDNS, which hides it otherwise.
++          port_config.enable_default_local_candidate = false;
+           break;
+       }
+ 
