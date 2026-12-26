@@ -58,6 +58,8 @@ export interface Settings {
     showBanned: boolean
   }
   youtube: { downloads: boolean }
+  /** Show SoundCloud with the layout of a music player. */
+  soundcloud: { look: boolean }
   updates: { check: boolean }
 }
 
@@ -110,6 +112,7 @@ export const DEFAULTS: Settings = {
   discord: { enabled: true, clientId: '', customStatus: '', fullTitle: false, nameEverySite: false, joinButton: true, joinLine: true },
   twitch: { blockAds: true, clips: true, showBanned: true },
   youtube: { downloads: true },
+  soundcloud: { look: true },
   updates: { check: true }
 }
 

@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- A small page with the parts of SoundCloud that its look (pages/src/soundcloud) is made for. -->
+<html>
+  <head>
+    <title>SoundCloud</title>
+    <style>
+      :root { --surface-color: #fff; --header-height: 46px; }
+      body { margin: 0; }
+      .header { position: fixed; width: 100%; height: var(--header-height); }
+      .header__inner { display: flex; width: 1240px; margin: auto; }
+      .l-container { width: 1240px; margin: auto; }
+      .playControls { position: fixed; bottom: 0; width: 100%; }
+      .playControls__inner { height: 48px; transform: translateY(100%); }
+      .playControls__elements { display: flex; }
+    </style>
+  </head>
+  <body class="theme-dark">
+    <div id="app">
+      <header class="header">
+        <div class="header__inner l-container">
+          <div class="header__left"><div class="header__logo">SoundCloud</div><nav class="header__navWrapper"><a href="/discover">Home</a></nav></div>
+          <div class="header__middle"><input class="headerSearch__input sc-input" placeholder="Search" /></div>
+          <div class="header__right">Account</div>
+        </div>
+      </header>
+      <div class="l-container l-content">
+        <div id="content"><div><div class="l-fluid-fixed"><div class="l-main"><h1>Discover</h1></div><div class="l-sidebar-right">Go mobile</div></div></div></div>
+      </div>
+    </div>
+    <div class="playControls">
+      <section class="playControls__inner">
+        <div class="playControls__wrapper l-container">
+          <div class="playControls__elements">
+            <button class="playControls__prev" title="Previous">&lt;</button>
+            <button class="playControls__play" title="Play">o</button>
+            <button class="playControls__next" title="Next">&gt;</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script>
+      // The site opens links itself, without loading a new page.
+      document.addEventListener('click', (event) => {
+        const link = event.target.closest('a')
+        if (!link) return
+        event.preventDefault()
+        history.pushState(null, '', link.href)
+        document.querySelector('h1').textContent = link.pathname
+      })
+    </script>
+  </body>
+</html>
