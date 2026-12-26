@@ -39,6 +39,8 @@ html.serpents-music {
   /* The sign-in form would get a white background. */
   & iframe { color-scheme: normal; }
   & .webAuthContainerWrapper[style*='absolute'] { left: calc(var(--side) + var(--gap) * 2) !important; right: var(--gap) !important; }
+  /* The question about cookies is white. */
+  & #onetrust-banner-sdk { filter: invert(0.9) hue-rotate(180deg); }
   /* Before SoundCloud has built the page. */
   & body:not(:has(.l-content)) #app > :not(.header) { visibility: hidden; }
 
@@ -150,6 +152,7 @@ html.serpents-music {
   & .audibleTile { padding: 12px; border-radius: 8px; }
   & .audibleTile:hover { background: var(--hover); }
   & .playableTile__artwork { box-shadow: 0 8px 24px #0006; }
+  & .playableTile__imageOverlay { background: #0006; }
   & .playableTile__playButton { top: auto; right: 10px; bottom: 10px; left: auto; width: 48px; height: 48px; margin: 0; transform: none; }
   & .playableTile__playButton .playButton { width: 48px; height: 48px; }
   & .playableTile__actionWrapper { right: auto; left: 0; margin: 0 0 12px 4px; }
@@ -235,7 +238,7 @@ html.serpents-music {
   @media (width < 1000px) {
     --side: 64px;
     & .header__left { width: auto; }
-    & .serpents-side a { justify-content: center; padding: 0; font-size: 0; }
+    & .serpents-side a { gap: 0; justify-content: center; padding: 0; font-size: 0; }
     & .serpents-side a.serpents-library { height: 1px; margin: 12px; overflow: hidden; background: #2a2a2a; }
     & .fullHero__foreground { grid-template-columns: 160px minmax(0, 1fr) auto; }
     & .fullHero__artwork .sc-artwork-40x { width: 160px; height: 160px; }
