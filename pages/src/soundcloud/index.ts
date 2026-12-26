@@ -6,20 +6,25 @@ import { markCurrent, side } from './side'
 
 /** What the look needs. */
 const PARTS = ['.header__middle', '.l-content', '.playControls__elements']
+/** The pages for artists are a frame over the whole site. */
+const FRAME = '.crossfade-iframe-active'
 /** SoundCloud builds its page a moment after it loads. */
 const PATIENCE = 10_000
 
 function update(): void {
-  const ready = PARTS.every((part) => document.querySelector(part))
-  document.documentElement.classList.toggle('serpents-music', ready || performance.now() < PATIENCE)
-  if (!ready) return
-  if (!side.isConnected) {
+  const { body, documentElement } = document
+  const fits = PARTS.every((part) => document.querySelector(part)) || performance.now() < PATIENCE
+  const on = fits && !document.querySelector(FRAME)
+  documentElement.classList.toggle('serpents-music', on)
+  if (!on) side.remove()
+  else if (body && !side.isConnected) {
     // An older one is left if the browser updated while the page was open.
     document.querySelector('.serpents-side')?.remove()
-    document.body.append(side)
+    body.append(side)
   }
   markCurrent()
 }
 
 update()
 setInterval(update, 500)
+document.addEventListener('DOMContentLoaded', update)

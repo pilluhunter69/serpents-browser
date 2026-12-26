@@ -35,6 +35,12 @@ html.serpents-music {
     color-scheme: dark;
   }
 
+  /* The sign-in form would get a white background. */
+  & iframe { color-scheme: normal; }
+  & .webAuthContainerWrapper[style*='absolute'] { left: calc(var(--side) + var(--gap) * 2) !important; right: var(--gap) !important; }
+  /* Before SoundCloud has built the page. */
+  & body:not(:has(.l-content)) #app > :not(.header) { visibility: hidden; }
+
   & ::-webkit-scrollbar { width: 12px; }
   & ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: #3a3a3a content-box; }
 
@@ -67,6 +73,9 @@ html.serpents-music {
   & .l-product-banners, & .banner { display: none; }
   & #content > div { padding: 0 24px 24px; }
   & .l-inner-fullwidth { width: auto; margin: 0; }
+  & .l-hero-fluid-fixed .l-hero-content { padding-right: 0; }
+  & .l-hero-fluid-fixed .l-main { padding-right: 0; border: 0; }
+  & .l-hero-fluid-fixed .l-sidebar-right { display: none; }
   & .l-fluid-fixed .l-main { margin: 0; padding: 24px 0 0; border: 0; }
   & .l-fluid-fixed .l-user-main { padding: 0; }
   & .l-fluid-fixed .l-sidebar-right { display: none; }
@@ -113,7 +122,8 @@ html.serpents-music {
   & .sound.streamContext .sound__soundActions :is(.sc-button-repost, .sc-button-share, .sc-button-copylink, .sc-button-label) { display: none; }
 
   & .trackList__item { border: 0; }
-  & .trackItem { height: 56px; padding: 0 12px; border: 0; border-radius: 6px; }
+  & .systemPlaylistTrackList__item { padding: 0; border: 0; }
+  & .trackItem { height: 56px; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; }
   & .trackItem__numberWrapper { order: -1; width: 28px; margin-right: 16px; text-align: right; }
   & .trackItem__number { color: #a8a8a8; font-size: 0; }
   & .trackItem__number > .trackItem__separator { margin: 0; font-size: 14px; }
@@ -123,6 +133,16 @@ html.serpents-music {
   & .trackItem__trackTitle { font-size: 14px; font-weight: 600; }
   & .trackItem__username { font-size: 13px; }
 
+  /* People in lists. */
+  & .userItem.m-horizontal { height: 64px; padding: 0 12px; border-radius: 6px; }
+  & .userItem.m-horizontal:hover { background: #242424; }
+  & .userItem.m-horizontal .userItem__coverArt { width: 48px; margin: 0 16px 0 0; }
+  & .userItem.m-horizontal .userItem__coverArt :is(.image, .sc-artwork) { width: 48px; height: 48px; }
+  & .userItem.m-horizontal .userItem__details { display: none; }
+  & .userItem.m-horizontal .userItem__stats { margin: 0; }
+  & .userNetworkInfo { padding-top: 24px; }
+  & .verifiedBadge { color: #6e6e6e; }
+
   /* Cards on the start page. */
   & .audibleTile { padding: 12px; border-radius: 8px; }
   & .audibleTile:hover { background: #242424; }
@@ -131,6 +151,9 @@ html.serpents-music {
   & .playableTile__playButton .playButton { width: 48px; height: 48px; }
   & .playableTile__actionWrapper { right: auto; left: 0; margin: 0 0 12px 4px; }
   & .playableTile__actionButton.sc-button { color: #fff; }
+
+  & .tileGallery__sliderButton.sc-button { width: 40px; height: 40px; background: #2a2a2a; box-shadow: 0 4px 12px #0008; }
+  & .tileGallery__sliderButton.sc-button:hover { background: #3a3a3a; }
 
   /* The top of a song, a playlist and an artist. */
   & .fullHero { height: auto; margin: 0 -24px; }
@@ -166,6 +189,7 @@ html.serpents-music {
   & .playControls { z-index: 200; left: 0; }
   & .playControls__inner { transform: none; }
   & .playControls__inner, & .playControls__bg { background: #0b0b0b; }
+  & .playControls__inner::before { position: absolute; bottom: 100%; left: 0; width: 100%; height: var(--gap); background: #0b0b0b; content: ''; }
   & .playControls__wrapper.l-container { width: 100%; padding: 0 16px; }
   & .playControls__elements { display: grid; grid-template: 40px 24px / minmax(200px, 1fr) repeat(5, 40px) minmax(200px, 1fr); grid-template-areas: 'song shuffle prev play next repeat right' 'song time time time time time right'; place-content: center stretch; place-items: center; }
   & .playControls__elements > * { margin: 0; }
@@ -183,4 +207,18 @@ html.serpents-music {
   & .playbackSoundBadge__titleContextContainer { display: flex; flex-direction: column-reverse; gap: 2px; }
   & .playbackTimeline__progressBackground, & .playbackTimeline__progressBar { height: 4px; border-radius: 2px; }
   & .playControls__queue { bottom: calc(var(--play-controls-height) + var(--gap)); }
+
+  /* Less room. */
+  @media (width < 1200px) {
+    & .l-listen-wrapper .l-about-main { margin-right: 0; }
+    & .l-listen-wrapper .l-sidebar-right { position: static; width: auto; }
+  }
+  @media (width < 1000px) {
+    --side: 64px;
+    & .header__left { width: auto; }
+    & .serpents-side a { justify-content: center; padding: 0; font-size: 0; }
+    & .serpents-side h2 { height: 1px; margin: 12px; overflow: hidden; background: #2a2a2a; }
+    & .fullHero__foreground { grid-template-columns: 160px minmax(0, 1fr) auto; }
+    & .fullHero__artwork .sc-artwork-40x { width: 160px; height: 160px; }
+  }
 }

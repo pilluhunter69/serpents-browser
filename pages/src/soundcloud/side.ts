@@ -10,7 +10,7 @@ const ICONS = {
 }
 
 const links = (places: [address: string, icon: keyof typeof ICONS, name: string][]): string =>
-  places.map(([address, icon, name]) => `<a href="${address}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg>${name}</a>`).join('')
+  places.map(([address, icon, name]) => `<a href="${address}" title="${name}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg>${name}</a>`).join('')
 
 export const side = document.createElement('nav')
 side.className = 'serpents-side'
