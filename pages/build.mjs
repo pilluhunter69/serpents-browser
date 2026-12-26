@@ -22,7 +22,8 @@ await build({
     warning: join(root, 'src/warning/index.tsx'),
     question: join(root, 'src/question/index.tsx'),
     download: join(root, 'src/downloads/index.tsx'),
-    background: join(root, 'src/background/index.ts')
+    background: join(root, 'src/background/index.ts'),
+    'soundcloud-look': join(root, 'src/soundcloud/look.css')
   },
   outdir: out,
   format: 'esm',
@@ -43,7 +44,8 @@ await build({
     'clips-bridge': join(root, 'src/clips/bridge.ts'),
     'clip-editor': join(root, 'src/clips/editor/index.tsx'),
     'download-button': join(root, 'src/downloads/button.ts'),
-    guest: join(root, 'src/guest/index.ts')
+    guest: join(root, 'src/guest/index.ts'),
+    soundcloud: join(root, 'src/soundcloud/index.ts')
   },
   outdir: out,
   format: 'iife',
