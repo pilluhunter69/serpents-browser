@@ -20,7 +20,7 @@ side.innerHTML = `
     ['/discover', 'home', 'Home'],
     ['/feed', 'feed', 'Feed']
   ])}
-  <h2>Your library</h2>
+  <a class="serpents-library" href="/you/library">Your library</a>
   ${links([
     ['/you/likes', 'heart', 'Liked songs'],
     ['/you/sets', 'list', 'Playlists'],

@@ -5,18 +5,19 @@ html.serpents-music {
   --gap: 8px;
   --panel: #151515;
   --raised: #1f1f1f;
+  --hover: #242424;
   --header-height: 62px;
   --play-controls-height: 84px;
 
   & body.theme-dark,
   & body.theme-light {
     /* SoundCloud's own names for its colors. */
-    --surface-color: #151515;
+    --surface-color: var(--panel);
     --surface-rgb: 21, 21, 21;
-    --background-surface-color: #151515;
-    --highlight-color: #242424;
+    --background-surface-color: var(--panel);
+    --highlight-color: var(--hover);
     --highlight-rgb: 36, 36, 36;
-    --background-highlight-color: #242424;
+    --background-highlight-color: var(--hover);
     --primary-color: #fff;
     --font-primary-color: #fff;
     --secondary-color: #a8a8a8;
@@ -49,7 +50,7 @@ html.serpents-music {
   & .header__inner.l-container { width: 100%; height: 62px; padding: 0 var(--gap); }
   & .header__navWrapper { display: none; }
   & .header__left { flex: none; width: var(--side); }
-  & .header__logo { padding: 8px 0 0 16px; }
+  & .header__logo { padding: 8px 0 0 16px; background: none; }
   & .header__middle { flex: 1; max-width: 480px; margin-left: var(--gap); padding-top: 8px; }
   & .header__right { margin-left: auto; padding-top: 8px; }
   & .headerSearch { margin: 0; }
@@ -62,15 +63,15 @@ html.serpents-music {
   & .serpents-side { position: fixed; z-index: 100; top: 62px; bottom: calc(var(--play-controls-height) + var(--gap)); left: var(--gap); box-sizing: border-box; width: var(--side); padding: 12px 8px; overflow: auto; border-radius: 10px; background: var(--panel); }
   & .serpents-side a { display: flex; align-items: center; gap: 14px; height: 42px; padding: 0 12px; border-radius: 6px; color: #a8a8a8; font-size: 14px; font-weight: 600; text-decoration: none; }
   & .serpents-side a:hover { color: #fff; }
-  & .serpents-side a[aria-current] { background: #242424; color: #fff; }
+  & .serpents-side a[aria-current] { background: var(--hover); color: #fff; }
   & .serpents-side svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  & .serpents-side h2 { margin: 18px 12px 8px; color: #fff; font-size: 14px; font-weight: 600; }
+  & .serpents-side a.serpents-library { height: 36px; margin-top: 12px; color: #fff; }
 
   /* The page. */
   & #app { box-sizing: border-box; padding: 62px var(--gap) calc(var(--play-controls-height) + var(--gap)) calc(var(--side) + var(--gap) * 2); }
   & .l-container.l-content { box-sizing: border-box; width: auto; min-height: calc(100vh - 62px - var(--play-controls-height) - var(--gap)); margin: 0; padding: 0; border-radius: 10px; background: var(--panel); overflow: clip; }
   & .l-content .l-container { width: auto; }
-  & .l-product-banners, & .banner { display: none; }
+  & .banner:is(.m-promotion, .m-new_promotion) { display: none; }
   & #content > div { padding: 0 24px 24px; }
   & .l-inner-fullwidth { width: auto; margin: 0; }
   & .l-hero-fluid-fixed .l-hero-content { padding-right: 0; }
@@ -101,7 +102,7 @@ html.serpents-music {
   & .searchList__item, & .soundList__item, & .userStreamItem { margin: 0; padding: 0; border: 0; }
   & .sound.streamContext { padding: 0; border: 0; }
   & .sound.streamContext .sound__body { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; gap: 16px; align-items: center; height: 64px; padding: 0 12px; border-radius: 6px; }
-  & .sound.streamContext .sound__body:hover, & .trackItem:hover { background: #242424; }
+  & :is(.sound.streamContext .sound__body:hover, .sound.streamContext.playing .sound__body, .trackItem:is(:hover, .active)) { background: var(--hover); }
   & .sound.streamContext :is(.sound__content, .sound__footer) { display: contents; }
   & .sound.streamContext :is(.sound__waveform, .commentForm, .sound__trackList, .soundTitle__additionalContainer) { display: none; }
   & .sound.streamContext .sound__artwork { width: 48px; height: 48px; margin: 0; }
@@ -110,10 +111,11 @@ html.serpents-music {
   & .sound.streamContext :is(.soundTitle, .soundTitle__titleContainer) { position: static; display: block; }
   & .sound.streamContext .soundTitle__playButton { position: absolute; z-index: 1; top: 18px; left: 22px; width: 28px; height: 28px; margin: 0; opacity: 0; }
   & .sound.streamContext .sound__body:hover .soundTitle__playButton, & .sound.streamContext.playing .soundTitle__playButton { opacity: 1; }
-  & .sound.streamContext .soundTitle__playButton .playButton { width: 28px; height: 28px; }
+  & .sound.streamContext .soundTitle__playButton .playButton { width: 28px; height: 28px; min-height: 0; margin: 0; padding: 5px; }
   & .sound.streamContext .soundTitle__usernameTitleContainer { display: flex; flex-direction: column-reverse; gap: 2px; margin: 0; }
   & .sound.streamContext .soundTitle__title { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   & .sound.streamContext .soundTitle__secondary { font-size: 13px; line-height: 18px; }
+  & .sound.streamContext .releaseDateCompact { display: none; }
   & .sound.streamContext .sound__footerRight { position: static; order: 1; margin: 0; }
   & .sound.streamContext .sound__soundActions { order: 2; width: 88px; margin: 0; padding: 0; opacity: 0; }
   & .sound.streamContext .sound__body:hover .sound__soundActions, & .sound.streamContext .sound__soundActions:has(.sc-button-selected) { opacity: 1; }
@@ -121,13 +123,13 @@ html.serpents-music {
   & .sound.streamContext .sound__soundActions .sc-button { width: 40px; min-width: 0; margin: 0; padding: 0; }
   & .sound.streamContext .sound__soundActions :is(.sc-button-repost, .sc-button-share, .sc-button-copylink, .sc-button-label) { display: none; }
 
-  & .trackList__item { border: 0; }
-  & .systemPlaylistTrackList__item { padding: 0; border: 0; }
+  & :is(.trackList__item, .systemPlaylistTrackList__item) { padding: 0; border: 0; }
   & .trackItem { height: 56px; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; }
   & .trackItem__numberWrapper { order: -1; width: 28px; margin-right: 16px; text-align: right; }
   & .trackItem__number { color: #a8a8a8; font-size: 0; }
   & .trackItem__number > .trackItem__separator { margin: 0; font-size: 14px; }
   & .trackItem__image .sc-artwork { width: 40px; height: 40px; border-radius: 4px; }
+  & .trackItem__play { top: 16px; left: 8px; }
   & .trackItem__content { display: flex; flex-direction: column-reverse; align-items: flex-start; }
   & .trackItem__content > .trackItem__separator { display: none; }
   & .trackItem__trackTitle { font-size: 14px; font-weight: 600; }
@@ -135,22 +137,26 @@ html.serpents-music {
 
   /* People in lists. */
   & .userItem.m-horizontal { height: 64px; padding: 0 12px; border-radius: 6px; }
-  & .userItem.m-horizontal:hover { background: #242424; }
+  & .userItem.m-horizontal:hover { background: var(--hover); }
   & .userItem.m-horizontal .userItem__coverArt { width: 48px; margin: 0 16px 0 0; }
-  & .userItem.m-horizontal .userItem__coverArt :is(.image, .sc-artwork) { width: 48px; height: 48px; }
+  & .userItem.m-horizontal .userItem__coverArt :is(.image, .sc-artwork) { width: 48px !important; height: 48px !important; }
   & .userItem.m-horizontal .userItem__details { display: none; }
   & .userItem.m-horizontal .userItem__stats { margin: 0; }
   & .userNetworkInfo { padding-top: 24px; }
   & .verifiedBadge { color: #6e6e6e; }
+  & :is(.playlistConsumerSubUpsell, .tierIndicator) { filter: grayscale(1); }
 
   /* Cards on the start page. */
   & .audibleTile { padding: 12px; border-radius: 8px; }
-  & .audibleTile:hover { background: #242424; }
+  & .audibleTile:hover { background: var(--hover); }
   & .playableTile__artwork { box-shadow: 0 8px 24px #0006; }
   & .playableTile__playButton { top: auto; right: 10px; bottom: 10px; left: auto; width: 48px; height: 48px; margin: 0; transform: none; }
   & .playableTile__playButton .playButton { width: 48px; height: 48px; }
   & .playableTile__actionWrapper { right: auto; left: 0; margin: 0 0 12px 4px; }
   & .playableTile__actionButton.sc-button { color: #fff; }
+  & .badgeList > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  & .badgeList__item { width: auto; margin: 0; padding: 0; }
+  & .collectionNav { font-size: 16px; line-height: 24px; }
 
   & .tileGallery__sliderButton.sc-button { width: 40px; height: 40px; background: #2a2a2a; box-shadow: 0 4px 12px #0008; }
   & .tileGallery__sliderButton.sc-button:hover { background: #3a3a3a; }
@@ -161,6 +167,8 @@ html.serpents-music {
   & .fullHero::after { position: absolute; z-index: 0; inset: 0; background: linear-gradient(transparent, var(--panel)); content: ''; pointer-events: none; }
   & .fullHero__foreground { position: relative; z-index: 1; display: grid; grid-template-columns: 208px minmax(0, 1fr) auto; gap: 8px 24px; align-items: end; height: auto; padding: 24px; }
   & .fullHero__foreground > * { position: static; margin: 0; }
+  & .fullHero .sc-button-play { background: #fff; }
+  & .fullHero .sc-button-play svg { color: #0b0b0b; }
   & .fullHero__artwork { grid-row: 1 / 4; }
   & .fullHero__artwork .sc-artwork-40x { width: 208px; height: 208px; box-shadow: 0 8px 32px #0008; }
   & .fullHero__title { grid-area: 1 / 2; align-self: end; }
@@ -176,7 +184,8 @@ html.serpents-music {
   & .genericTrackCount { display: flex; gap: 6px; width: auto; height: auto; padding: 0; border-radius: 0; background: none; text-align: left; }
   & .genericTrackCount > * { margin: 0; color: #a8a8a8; font-size: 14px; font-weight: 400; line-height: 20px; text-transform: none; }
 
-  & .l-user-hero { margin: 0 -24px; padding: 0 !important; }
+  & .l-user-hero { margin: 0 -24px; padding: 0; }
+  & .userInfoBar { flex-wrap: wrap; }
   & .profileHeader { height: auto; padding: 24px; }
   & .profileHeaderInfo { align-items: center; gap: 24px; }
   & .profileHeaderInfo__avatar { margin: 0; }
@@ -184,6 +193,15 @@ html.serpents-music {
   & .profileHeaderInfo__userName { font-size: clamp(28px, 4.4vw, 64px); font-weight: 800; line-height: 1.1; }
   & .profileHeaderBackground { background: none; opacity: 0.5; }
   & .profileHeaderBackground::after { position: absolute; inset: 0; background: linear-gradient(transparent, var(--panel)); content: ''; }
+
+  /* A playlist or an album is mostly its songs. */
+  & .l-listen-wrapper:has(.trackList) {
+    & .l-about-main { margin-right: 0; }
+    & .l-about-rows { padding-right: 0; }
+    & .l-about-right { padding-left: 0; }
+    & :is(.l-sidebar-right, .l-about-left, .listenDetails__login) { display: none; }
+    & .truncatedAudioInfo.m-collapsed .truncatedAudioInfo__wrapper { max-height: 44px !important; }
+  }
 
   /* The song at the bottom. */
   & .playControls { z-index: 200; left: 0; }
@@ -204,7 +222,7 @@ html.serpents-music {
   & .playbackSoundBadge__showQueue { position: absolute; top: calc(50% - 12px); right: 44px; }
   & .playControls__soundBadge { grid-area: song; justify-self: start; width: 100%; max-width: 400px; height: 56px; }
   & .playbackSoundBadge__avatar, & .playbackSoundBadge__avatar :is(.image, .sc-artwork) { width: 56px; height: 56px; border-radius: 4px; }
-  & .playbackSoundBadge__titleContextContainer { display: flex; flex-direction: column-reverse; gap: 2px; }
+  & .playbackSoundBadge__titleContextContainer { display: flex; flex: 0 1 auto; flex-direction: column-reverse; gap: 2px; width: auto; min-width: 0; }
   & .playbackTimeline__progressBackground, & .playbackTimeline__progressBar { height: 4px; border-radius: 2px; }
   & .playControls__queue { bottom: calc(var(--play-controls-height) + var(--gap)); }
 
@@ -212,12 +230,13 @@ html.serpents-music {
   @media (width < 1200px) {
     & .l-listen-wrapper .l-about-main { margin-right: 0; }
     & .l-listen-wrapper .l-sidebar-right { position: static; width: auto; }
+    & .fullHero__info { display: none; }
   }
   @media (width < 1000px) {
     --side: 64px;
     & .header__left { width: auto; }
     & .serpents-side a { justify-content: center; padding: 0; font-size: 0; }
-    & .serpents-side h2 { height: 1px; margin: 12px; overflow: hidden; background: #2a2a2a; }
+    & .serpents-side a.serpents-library { height: 1px; margin: 12px; overflow: hidden; background: #2a2a2a; }
     & .fullHero__foreground { grid-template-columns: 160px minmax(0, 1fr) auto; }
     & .fullHero__artwork .sc-artwork-40x { width: 160px; height: 160px; }
   }

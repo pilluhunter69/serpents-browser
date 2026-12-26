@@ -1,33 +1,31 @@
-// The new look on the real SoundCloud, second round: albums, playlists of people, the sign-in box, the light theme.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// Last look at SoundCloud's new layout on the real site.
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { sleep, start } from './browser.mjs'
-const shots = process.env.SERPENTS_SHOTS; mkdirSync(join(shots, 'js'), { recursive: true }); mkdirSync(join(shots, 'html'), { recursive: true })
+const shots = process.env.SERPENTS_SHOTS; mkdirSync(shots, { recursive: true })
 const app = await start({ online: true })
 await app.change({}); await sleep(2500)
 const tab = await app.browser.newPage()
-let runtime = ''
-tab.on('response', async (r) => { if (/sndcdn\.com\/assets\/\d+-[0-9a-f]+\.js/.test(r.url())) { const text = await r.text().catch(() => ''); if (/c\.p\+"assets\/"/.test(text)) runtime = text } })
 tab.on('pageerror', (e) => console.log('   error', e.message.slice(0, 200)))
-const keep = async (name) => { await tab.screenshot({ path: join(shots, `${name}.png`) }); writeFileSync(join(shots, 'html', `${name}.html`), await tab.content()) }
-const info = () => tab.evaluate(() => JSON.stringify({ at: location.pathname, look: document.documentElement.className, side: !!document.querySelector('.serpents-side'), theme: document.body.className.slice(0, 60) }))
-const go = async (name, url) => { await tab.goto(url).catch((e) => console.log(name, e.message)); await sleep(5000); await keep(name); console.log('PAGE', name, await info().catch((e) => e.message)) }
-await tab.goto('https://soundcloud.com/discover', { waitUntil: 'domcontentloaded' }); await sleep(50); await keep('start'); await sleep(5000); await tab.mouse.move(5, 500); await keep('home')
-writeFileSync(join(shots, 'html', 'server.html'), await (await fetch('https://soundcloud.com/discover')).text())
-await go('search', 'https://soundcloud.com/search?q=phonk'); await go('people', 'https://soundcloud.com/search/people?q=phonk')
-await go('lists', 'https://soundcloud.com/search/sets?q=phonk')
-const list = await tab.evaluate(() => document.querySelector('a.soundTitle__title')?.href); console.log('LIST', list); if (list) await go('list', list)
-await tab.evaluate(() => scrollTo(0, 500)); await sleep(1500); await keep('list-scrolled')
-await go('albums', 'https://soundcloud.com/octobersveryown/albums')
-const album = await tab.evaluate(() => document.querySelector('a.soundTitle__title')?.href); console.log('ALBUM', album); if (album) await go('album', album)
-await go('followers', 'https://soundcloud.com/octobersveryown/followers')
-await go('sign-in', 'https://soundcloud.com/signin')
-await tab.goto('https://soundcloud.com/discover'); await sleep(5000); await tab.evaluate(() => document.querySelector('.loginButton')?.click()); await sleep(5000); await keep('sign-in-over'); await tab.keyboard.press('Escape')
-await tab.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]); await go('light', 'https://soundcloud.com/discover'); await go('light-song', 'https://soundcloud.com/playboicarti/rather-lie-1')
-await tab.emulateMediaFeatures([])
-// How the page looks without us, to compare.
-await app.change({ soundcloud: { look: false } }); await sleep(1500); await go('without', 'https://soundcloud.com/discover')
-// The files with the pages of people who are logged in.
-const map = runtime.match(/\{(?:\d+:"[0-9a-f]{8}",?){10,}\}/)?.[0] ?? ''
-for (const [, id, hash] of map.matchAll(/(\d+):"([0-9a-f]{8})"/g)) { const text = await (await fetch(`https://a-v2.sndcdn.com/assets/${id}-${hash}.js`)).text().catch(() => ''); if (/collectionSection|collectionNav|l-collection|streamHeader|historicalPlay/.test(text)) writeFileSync(join(shots, 'js', `${id}-${hash}.js`), text) }
+const shot = (name) => tab.screenshot({ path: join(shots, `${name}.png`) })
+const go = async (name, url) => { await tab.mouse.move(5, 500); await tab.goto(url).catch((e) => console.log(name, e.message)); await sleep(5500); await shot(name); console.log('PAGE', name, await tab.evaluate(() => JSON.stringify({ at: location.pathname, look: document.documentElement.className, side: document.querySelectorAll('.serpents-side').length, wide: document.documentElement.scrollWidth > innerWidth })).catch((e) => e.message)) }
+await tab.goto('https://soundcloud.com/discover', { waitUntil: 'domcontentloaded' }); await sleep(40); await shot('start')
+await go('home', 'https://soundcloud.com/discover')
+// Playing needs an account. What happens without one?
+const card = await tab.$('.playableTile__artwork'); await card.hover(); await sleep(500); await shot('home-hover')
+await tab.evaluate(() => document.querySelector('.tileGallery__slideForwardButton')?.click()); await sleep(1500); await shot('home-next')
+await go('search', 'https://soundcloud.com/search?q=playboi%20carti')
+const row = await tab.$('.sound.streamContext .sound__body'); await row?.hover(); await sleep(600); await shot('search-hover')
+await tab.evaluate(() => document.querySelector('.sound.streamContext .sc-button-more')?.click()); await sleep(900); await shot('search-more')
+await go('list', 'https://soundcloud.com/discover/sets/artist-stations:4803918')
+await go('list-of-a-person', 'https://soundcloud.com/daithan-841369678/sets/phonk-2025')
+const song = await tab.$('.trackItem'); await song?.hover(); await sleep(600); await shot('list-hover')
+await tab.evaluate(() => scrollTo(0, 3000)); await sleep(2500); await tab.evaluate(() => scrollTo(0, 6000)); await sleep(2500); await shot('list-scrolled'); console.log('ROWS', await tab.evaluate(() => document.querySelectorAll('.trackItem').length))
+await go('song', 'https://soundcloud.com/playboicarti/magnolia-1')
+await tab.evaluate(() => document.querySelector('.header__moreButton')?.click()); await sleep(900); await shot('song-menu')
+await go('artist', 'https://soundcloud.com/playboicarti')
+await go('people', 'https://soundcloud.com/search/people?q=phonk')
+// A narrow window.
+const session = await tab.createCDPSession(); const { windowId } = await session.send('Browser.getWindowForTarget'); await session.send('Browser.setWindowBounds', { windowId, bounds: { width: 900, height: 800 } }); await sleep(800)
+await go('narrow-list', 'https://soundcloud.com/daithan-841369678/sets/phonk-2025'); await go('narrow-song', 'https://soundcloud.com/playboicarti/magnolia-1'); await go('narrow-home', 'https://soundcloud.com/discover')
 await app.stop(); process.exit(0)
