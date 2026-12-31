@@ -69,7 +69,7 @@ async function findList(fetch: Fetch, channel: string, height: number, codec: st
 interface Part {
   picture: InputVideoTrack
   sound: InputAudioTrack | null
-  /** When its complete pictures are, by their marks. */
+  /** When its complete pictures start, by their marks. */
   complete: Map<string, number>
 }
 
@@ -130,21 +130,35 @@ class Saved {
   }
 }
 
+/** The picture or the sound of all saved parts, and where it ends. */
+interface Strand {
+  tracks: (InputVideoTrack | InputAudioTrack)[]
+  to: number
+}
+
 /** Puts packets of saved parts into one run, like the player would have given them to the recorder. */
-async function toRun(tracks: (InputVideoTrack | InputAudioTrack)[], type: string, from: number, to: number, shift: number): Promise<Run | undefined> {
+async function toRun(strands: Strand[], type: string, from: number, shift: number): Promise<Run | undefined> {
   const file = new Output({ format: new Mp4OutputFormat({ fastStart: 'fragmented' }), target: new BufferTarget() })
-  const [first] = tracks
-  if (!first) return
-  const target = first.isVideoTrack() ? new EncodedVideoPacketSource((await first.getCodec())!) : new EncodedAudioPacketSource((await (first as InputAudioTrack).getCodec())!)
-  if (target instanceof EncodedVideoPacketSource) file.addVideoTrack(target)
-  else file.addAudioTrack(target)
-  await file.start()
-  for (const track of tracks) {
-    const decoderConfig = (await track.getDecoderConfig()) as VideoDecoderConfig & AudioDecoderConfig
-    for await (const packet of new EncodedPacketSink(track).packets()) {
-      if (packet.timestamp >= from - 0.0005 && packet.timestamp < to - 0.0005) await target.add(packet.clone({ timestamp: Math.max(0, packet.timestamp - from) }), { decoderConfig })
-    }
+  const work: (() => Promise<void>)[] = []
+  for (const { tracks, to } of strands) {
+    const [first] = tracks
+    if (!first) continue
+    const target = first.isVideoTrack() ? new EncodedVideoPacketSource((await first.getCodec())!) : new EncodedAudioPacketSource((await (first as InputAudioTrack).getCodec())!)
+    if (target instanceof EncodedVideoPacketSource) file.addVideoTrack(target)
+    else file.addAudioTrack(target)
+    work.push(async () => {
+      for (const track of tracks) {
+        const decoderConfig = (await track.getDecoderConfig()) as VideoDecoderConfig & AudioDecoderConfig
+        for await (const packet of new EncodedPacketSink(track).packets()) {
+          if (packet.timestamp >= from - 0.0005 && packet.timestamp < to - 0.0005) await target.add(packet.clone({ timestamp: Math.max(0, packet.timestamp - from) }), { decoderConfig })
+        }
+      }
+      target.close()
+    })
   }
+  if (!work.length) return
+  await file.start()
+  await Promise.all(work.map((copy) => copy()))
   await file.finalize()
   const data = new Uint8Array(file.target.buffer!)
   const description = boxes(new DataView(data.buffer)).find((box) => box.type === 'moov')
@@ -168,45 +182,44 @@ export async function withEarlier(fetch: Fetch, channel: string, recording: Reco
   const first = picture && (await new EncodedPacketSink(picture).getFirstKeyPacket())
   if (!run || !picture || !first) return
   const start = first.timestamp + run.offset
-  const T0 = performance.now(); const note = (...what: unknown[]) => console.log('CLIPDEBUG', ((performance.now() - T0) / 1000).toFixed(1) + 's', ...what)
-  note('runs', JSON.stringify(recording.map((runs) => runs.map((r) => ({ type: r.type, offset: r.offset, pieces: r.pieces.length, first: r.pieces[0]?.time, last: r.pieces.at(-1)?.time, bytes: r.pieces.reduce((a, p) => a + p.data.length, 0) })))), 'time', time, 'start', start, 'height', picture.displayHeight)
-  const codec = run.type.match(/codecs="([^",]+)/)?.[1] ?? ''
-  const list = await findList(fetch, channel, picture.displayHeight, codec)
-  note('list', list)
+  const list = await findList(fetch, channel, picture.displayHeight, (await picture.getCodecParameterString()) ?? '')
   if (!list) return
 
   const saved = new Saved(fetch, list)
   const mark = markOf(first.data)
-  const count = Math.ceil(LENGTH / PART) + 2
+  const count = Math.ceil(LENGTH / PART) + 1
   const end = Date.now() + PATIENCE
   let found
   while (!signal.aborted) {
     await saved.refresh(count)
     found = await saved.find(mark)
-    note('found', found?.at, 'in', found?.before.length)
     if (found || Date.now() > end) break
     await wait(1500)
   }
   if (!found || signal.aborted) return
 
   const parts = await Promise.all(found.before)
-  note('parts', parts.length, JSON.stringify(parts.map((part) => [...part.complete.values()].map((x) => x.toFixed(2)))))
   /** From the clock of the saved broadcast to the one of the player. */
   const shift = start - found.at
   const complete = parts.flatMap((part) => [...part.complete.values()])
   const from = complete.findLast((at) => at + shift <= time - LENGTH) ?? complete[0]!
   if (from >= found.at) return
-  const result = (
-    await Promise.all(
-      recording.map(async (runs, i) => {
-        if (i === index) return [await toRun(parts.map((part) => part.picture), run.type, from, found.at, shift), run]
-        // The sound may go on in the same run while the quality of the picture changes.
-        const kept = runs.map((run) => ({ ...run, pieces: run.pieces.filter((piece) => piece.time >= start) })).filter(({ pieces }) => pieces.length)
-        const next = kept[0]?.pieces[0]?.time ?? time
-        return [await toRun(parts.flatMap((part) => part.sound ?? []), runs.at(-1)!.type, from, next - shift, shift), ...kept]
-      })
-    )
-  ).map((runs) => runs.filter((run) => run !== undefined))
-  note('result', JSON.stringify(result.map((runs) => runs.map((r) => ({ type: r.type, offset: r.offset, bytes: r.pieces.reduce((a, p) => a + p.data.length, 0) })))))
-  return result
+  const pictures = { tracks: parts.map((part) => part.picture), to: found.at }
+  const sounds = parts.flatMap((part) => part.sound ?? [])
+  const all = await Promise.all(
+    recording.map(async (runs, i) => {
+      if (i === index) {
+        // Some streams have the sound in the same pieces.
+        const sound = await files[i]!.getPrimaryAudioTrack()
+        const next = sound && (await new EncodedPacketSink(sound).getFirstPacket())
+        const strands = next ? [pictures, { tracks: sounds, to: next.timestamp + run.offset - shift }] : [pictures]
+        return [await toRun(strands, run.type, from, shift), run]
+      }
+      // The sound may go on in the same run while the quality of the picture changes.
+      const kept = runs.map((run) => ({ ...run, pieces: run.pieces.filter((piece) => piece.time >= start) })).filter(({ pieces }) => pieces.length)
+      const next = kept[0]?.pieces[0]?.time ?? time
+      return [await toRun([{ tracks: sounds, to: next - shift }], runs.at(-1)!.type, from, shift), ...kept]
+    })
+  )
+  return all.map((runs) => runs.filter((run) => run !== undefined))
 }

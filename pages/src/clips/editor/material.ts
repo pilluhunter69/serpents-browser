@@ -68,7 +68,6 @@ export class Material {
       if (sound) sounds.push(await strip(sound, offset))
     }
     const starts = pictures.flatMap(({ packets }) => packets.filter(({ complete }) => complete).map(({ time }) => time))
-    console.log('CLIPDEBUG encodings', JSON.stringify([...pictures, ...sounds].map((s) => [s.encoding, s.packets.length, s.packets[0]?.time, s.packets.at(-1)?.time])))
     return new Material(pictures, sounds, starts)
   }
 

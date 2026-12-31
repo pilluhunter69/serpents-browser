@@ -14,8 +14,14 @@ export function AdsAndVideos({ settings: { twitch, youtube } }: { settings: Sett
         onChange={(blockAds) => void updateSettings({ twitch: { blockAds } })}
       />
       <Toggle
+        label="Stay live on Twitch"
+        hint="After a stutter, Twitch stays many seconds behind. This plays a bit faster or skips ahead until the stream is live again."
+        value={twitch.stayLive}
+        onChange={(stayLive) => void updateSettings({ twitch: { stayLive } })}
+      />
+      <Toggle
         label="Clip button on Twitch"
-        hint={`Saves up to ${LENGTH} seconds of a stream as a video on your computer. It also works where the streamer switched clips off. While a stream plays, this needs a bit more memory.`}
+        hint={`Saves the last ${LENGTH} seconds of a stream as a video on your computer, also from before you joined if the channel saves its streams. It works where the streamer switched clips off too. While a stream plays, this needs a bit more memory.`}
         value={twitch.clips}
         onChange={(clips) => void updateSettings({ twitch: { clips } })}
       />

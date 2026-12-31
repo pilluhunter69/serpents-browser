@@ -60,39 +60,42 @@ export function Editor({ handover: { recording, time, name, channel, fetch, stre
     stream.muted = true
     const closed = new AbortController()
 
-    /** Shows a recording. If it is a longer one, the chosen part stays the same. */
-    async function show(recording: Recording, before?: Material): Promise<Material> {
-      const found = await Material.read(recording)
-      const [first] = found.starts
-      if (first === undefined || time - first < SHORTEST) throw new Error('nothing recorded')
-      if (closed.signal.aborted || work.current) return found
+    /** Shows a recording. If there was a shorter one before it, the chosen part stays the same. */
+    async function show(recording: Recording, found: Material, before?: Material): Promise<void> {
       const player = video.current!
-      const added = before ? before.starts[0]! - first : 0
-      const latest = found.starts.findLast((start) => start <= time - USUAL) ?? first
-      const [position, stopped] = [player.currentTime + added, Boolean(before) && player.paused]
+      const [first] = found.starts
+      const added = before ? before.starts[0]! - first! : 0
+      const latest = found.starts.findLast((start) => start <= time - USUAL) ?? first!
+      const [position, stopped] = [player.currentTime + added, before && player.paused]
       setMaterial(found)
-      setRange((range) => (chose.current ? { from: range.from + added, to: range.to + added } : { from: latest - first, to: time - first }))
+      setRange((range) => (chose.current ? { from: range.from + added, to: range.to + added } : { from: latest - first!, to: time - first! }))
       Object.assign(player, { muted, volume })
-      await preview(player, recording, first)
-      player.currentTime = chose.current ? position : latest - first
+      await preview(player, recording, first!)
+      player.currentTime = chose.current ? position : latest - first!
       if (!stopped) await player.play()
-      return found
+    }
+
+    /** Reads a recording, if there is enough in it. */
+    async function read(recording?: Recording): Promise<Material | undefined> {
+      const found = recording && (await Material.read(recording).catch(() => undefined))
+      if (found?.starts.length && time - found.starts[0]! >= SHORTEST) return found
     }
 
     async function open(): Promise<void> {
-      const found = await show(recording).catch(() => undefined)
+      const found = await read(recording)
       const recorded = found ? time - found.starts[0]! : 0
-      let more: Recording | undefined
-      if (channel && recorded < LENGTH - SHORTEST * 3) {
-        setEarlier('loading')
-        more = await withEarlier(fetch, channel, recording, time, closed.signal).catch(() => undefined)
-        const shown = more && (await show(more, found).catch(() => undefined))
-        setEarlier(shown ? undefined : 'missing')
-        if (shown) return
-      }
-      if (!found) setProblem('There is nothing to save yet. Let the stream play for a few seconds, then try again.')
+      const search = channel && recorded < LENGTH - 3 ? withEarlier(fetch, channel, recording, time, closed.signal).catch(() => undefined) : undefined
+      if (search) setEarlier('loading')
+      if (found) await show(recording, found)
+      const longer = await search
+      const all = await read(longer)
+      if (closed.signal.aborted) return
+      setEarlier(search && !all ? 'missing' : undefined)
+      // Whoever is saving already has chosen without it.
+      if (all && !work.current) await show(longer!, all, found)
+      else if (!found) throw new Error('nothing recorded')
     }
-    void open()
+    open().catch(() => setProblem('There is nothing to save yet. Let the stream play for a few seconds, then try again.'))
     return () => {
       stream.muted = muted
       closed.abort()
