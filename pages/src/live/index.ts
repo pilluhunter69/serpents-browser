@@ -81,7 +81,7 @@ function follow(engine: Worker, { id, funcName, args }: Order): void {
   if (!engines.has(engine)) engines.set(engine, new Map())
   const streams = engines.get(engine)!
   const stream = streams.get(id)
-  const tell = (funcName: string, ...args: unknown[]): void => { (window as { note?: (text: string) => void }).note?.(`!!! ${funcName} ${args}`); send.call(engine, { id, funcName, args }) }
+  const tell = (funcName: string, ...args: unknown[]): void => send.call(engine, { id, funcName, args })
   if (funcName === 'onClientSinkBuffering') stream?.stutter()
   else if (funcName === 'onClientSinkPlaying') stream?.play()
   else if (funcName === 'pause') stream?.pause()

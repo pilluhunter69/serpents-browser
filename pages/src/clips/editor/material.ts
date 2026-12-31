@@ -190,8 +190,12 @@ async function copy(
   const first = await sink.getKeyPacket(from - offset + 0.0005) ?? (await sink.getFirstKeyPacket())
   if (!first) return
   const config = await configOf(track)
+  let last = -Infinity
   for await (const packet of sink.packets(first)) {
     const time = packet.timestamp + offset
+    // When the quality changes, the player can get a bit of the sound twice.
+    if (track.isAudioTrack() && time < last + 0.001) continue
+    last = time
     if (time >= Math.min(to, until)) break
     // Sound can start in the middle of a packet; it begins with the next one.
     if (time < from - 0.0005) continue

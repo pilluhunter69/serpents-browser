@@ -1,7 +1,7 @@
 // Plays the test stream the way Twitch's player does: in a worker, in small
 // pieces, picture and sound apart, and with the description in front of every
 // two seconds of picture. The seconds in the picture are those of the stream.
-//   change=10    another quality from that second on
+//   change=10    another quality from that second on, and a bit of the sound twice
 //   joined=14    only what came after that second, for somebody who opened the stream then
 //   both         the same, with picture and sound in the same pieces
 //   breaks=4-14  comes second by second, with a connection that is gone from the 4th to the 14th
@@ -46,8 +46,12 @@ async function play() {
   source.duration = joined ? Infinity : 25
   const playSound = async () => {
     await append(sounds, [sound.init])
-    const start = Math.round((joined / 24) * sound.frames.length)
-    for (let i = start; i < sound.frames.length; i += 5) await append(sounds, sound.frames.slice(i, i + 5))
+    const at = (second) => Math.round((second / 24) * sound.frames.length)
+    let twice = change && at(change)
+    for (let i = at(joined); i < sound.frames.length; i += 5) {
+      if (twice && i > twice) [i, twice] = [i - 3, 0]
+      await append(sounds, sound.frames.slice(i, i + 5))
+    }
   }
   const playPicture = async () => {
     for (let i = joined * 30; i < picture.frames.length; i += 3) {
@@ -86,14 +90,19 @@ async function playLive() {
   const begin = performance.now()
   /** Seconds of the stream: the next one to load, and the one that is zero for the viewer. */
   let [next, zero] = [0, 0]
+  let cleared = false
   while (next < 120) {
     const now = (performance.now() - begin) / 1000
-    if (skip) {
-      for (const buffer of [sounds, pictures]) {
+    if (skip && !cleared) {
+      for (const [buffer, { frames }] of [[sounds, sound], [pictures, picture]]) {
         buffer.remove(0, Infinity)
         await new Promise((resolve) => buffer.addEventListener('updateend', resolve, { once: true }))
+        // Now and then something from before still arrives.
+        const late = Math.round(((next % 24) * frames.length) / 24)
+        await append(buffer, frames.slice(late, late + 6))
       }
     }
+    cleared = skip
     // Four seconds are there from the start.
     if (next >= now + 4 || breaks.some(([from, to]) => now >= from && now < to)) {
       await new Promise((resolve) => setTimeout(resolve, 100))

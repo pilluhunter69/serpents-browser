@@ -69,7 +69,13 @@ function startOver({ source }: Track, time: number): void {
   }
 }
 
-function keep(track: Track, offset: number, data: Uint8Array<ArrayBuffer>, empty: boolean): void {
+/** Whether something at this time goes on with what is in the buffer, or replaces a part of it. */
+function fits(time: number, buffered: TimeRanges): boolean {
+  for (let i = 0; i < buffered.length; i++) if (time > buffered.start(i) - 0.5 && time < buffered.end(i) + 0.5) return true
+  return false
+}
+
+function keep(track: Track, offset: number, data: Uint8Array<ArrayBuffer>, buffered: TimeRanges): void {
   const view = new DataView(data.buffer)
   let start = 0
   let time: number | undefined
@@ -92,7 +98,7 @@ function keep(track: Track, offset: number, data: Uint8Array<ArrayBuffer>, empty
   if (time !== undefined) {
     time += offset
     // Only live streams have no end. In a recording this means that somebody jumped back.
-    hole = empty && last !== undefined && time < last && track.source.duration === Infinity
+    hole = last !== undefined && time < last - 1 && !fits(time, buffered) && track.source.duration === Infinity
     if (hole) startOver(track, time)
     // After a jump back, or when the quality changes, the player goes on from there.
     drop(track, 'end', (piece) => piece.time >= time!)
@@ -136,7 +142,7 @@ SourceBuffer.prototype.appendBuffer = function (data) {
   const track = tracks.get(this)
   try {
     const bytes = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data)
-    if (track) keep(track, this.timestampOffset, bytes.slice(), !this.buffered.length)
+    if (track) keep(track, this.timestampOffset, bytes.slice(), this.buffered)
   } catch {
     // Whatever is wrong with a piece, the player has to go on.
   }
