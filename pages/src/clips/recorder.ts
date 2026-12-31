@@ -19,6 +19,8 @@ interface Track {
   scales: Map<number, number>
   runs: Run[]
   bytes: number
+  /** Where the last piece ends. */
+  end: number
 }
 
 const tracks = new Map<SourceBuffer, Track>()
@@ -50,10 +52,33 @@ function forgetOld(): void {
   }
 }
 
-function keep(track: Track, offset: number, data: Uint8Array<ArrayBuffer>): void {
+/**
+ * After a stutter or a break, the player empties its buffers, goes on with what is live
+ * then, and counts from zero again. This moves everything before that back, so that it ends there.
+ */
+function startOver({ source }: Track, time: number): void {
+  const together = [...tracks.values()].filter((track) => track.source === source && track.runs.length)
+  // Picture and sound do not end at the same moment. The player stops where the first one does.
+  const move = time - Math.min(...together.map(({ end }) => end))
+  for (const track of together) {
+    track.end += move
+    for (const run of track.runs) {
+      run.offset += move
+      for (const piece of run.pieces) piece.time += move
+    }
+  }
+}
+
+/** Where the part of a buffer ends that has this time in it or next to it. */
+function endAt(time: number, buffered: TimeRanges): number | undefined {
+  for (let i = 0; i < buffered.length; i++) if (time > buffered.start(i) - 0.5 && time < buffered.end(i) + 0.5) return buffered.end(i)
+}
+
+function keep(track: Track, offset: number, data: Uint8Array<ArrayBuffer>, buffered: TimeRanges): void {
   const view = new DataView(data.buffer)
   let start = 0
   let time: number | undefined
+  let hole = false
   for (const box of boxes(view)) {
     if (box.type === 'moov') {
       const init = data.slice(0, box.end)
@@ -68,18 +93,22 @@ function keep(track: Track, offset: number, data: Uint8Array<ArrayBuffer>): void
     }
   }
   if (!track.init || start === data.length) return
+  const last = track.runs.at(-1)?.pieces.at(-1)?.time
   if (time !== undefined) {
     time += offset
-    // After a jump back, or when the quality changes, the player starts over from there.
+    // Only live streams have no end. In a recording this means that somebody jumped back.
+    hole = last !== undefined && time < last - 1 && endAt(time, buffered) === undefined && track.source.duration === Infinity
+    if (hole) startOver(track, time)
+    // After a jump back, or when the quality changes, the player goes on from there.
     drop(track, 'end', (piece) => piece.time >= time!)
   } else {
     // The rest of the piece before it.
-    time = track.runs.at(-1)?.pieces.at(-1)?.time
-    if (time === undefined) return
+    if (last === undefined) return
+    time = last
   }
   let run = track.runs.at(-1)
   if (!run || run.init !== track.init || run.offset !== offset || run.type !== track.type) {
-    run = { type: track.type, init: track.init, offset, pieces: [] }
+    run = { type: track.type, init: track.init, offset, pieces: [], hole }
     track.runs.push(run)
   }
   const piece = data.subarray(start)
@@ -91,7 +120,14 @@ const { addSourceBuffer } = MediaSource.prototype
 MediaSource.prototype.addSourceBuffer = function (type) {
   const buffer = addSourceBuffer.call(this, type)
   forgetOld()
-  tracks.set(buffer, { source: this, type, scales: new Map(), runs: [], bytes: 0 })
+  const track: Track = { source: this, type, scales: new Map(), runs: [], bytes: 0, end: 0 }
+  tracks.set(buffer, track)
+  buffer.addEventListener('updateend', () => {
+    // Buffers that the player threw away cannot be asked anymore.
+    if (![...this.sourceBuffers].includes(buffer)) return
+    const last = track.runs.at(-1)?.pieces.at(-1)
+    track.end = (last && endAt(last.time, buffer.buffered)) ?? track.end
+  })
   return buffer
 }
 
@@ -105,7 +141,7 @@ SourceBuffer.prototype.appendBuffer = function (data) {
   const track = tracks.get(this)
   try {
     const bytes = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data)
-    if (track) keep(track, this.timestampOffset, bytes.slice())
+    if (track) keep(track, this.timestampOffset, bytes.slice(), this.buffered)
   } catch {
     // Whatever is wrong with a piece, the player has to go on.
   }

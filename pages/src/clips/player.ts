@@ -8,6 +8,8 @@ import { LOAD_EDITOR, MESSAGE, type ClipPage, type Message, type Recording } fro
 /** recorder.ts as text; build.mjs fills it in. */
 declare const RECORDER: string
 
+// The ad blocker replaces it later, and changes what is asked for.
+const fetch = window.fetch.bind(window)
 const players = new Set<Worker>()
 
 /** The script of a worker with the recorder in front of it, or nothing if it plays no video. */
@@ -50,11 +52,17 @@ function ask(player: Worker, time: number): Promise<Recording> {
   })
 }
 
+/** The channel of this page. Players on other pages have it in their address. */
+function channelHere(): string | undefined {
+  const [first = '', second] = location.pathname.split('/').filter(Boolean)
+  const name = new URLSearchParams(location.search).get('channel') ?? (first === 'moderator' ? second : first)
+  if (name && !/^(videos|directory)$|\W/.test(name)) return name
+}
+
 /** "Name of the channel 2026-12-24 21.45.10" */
 function nameNow(): string {
-  const [first = ''] = location.pathname.split('/').filter(Boolean)
-  // Recordings are at /videos/<number> and have the channel in the title. Players on other pages have it in their address.
-  const channel = new URLSearchParams(location.search).get('channel') ?? (first === 'videos' ? document.title.match(/ - (\S+) on Twitch$/)?.[1] : first)
+  // Recordings are at /videos/<number> and have the channel in the title.
+  const channel = channelHere() ?? document.title.match(/ - (\S+) on Twitch$/)?.[1]
   const now = new Date()
   const two = (value: number): string => String(value).padStart(2, '0')
   const date = [now.getFullYear(), two(now.getMonth() + 1), two(now.getDate())].join('-')
@@ -65,7 +73,9 @@ async function openEditor(stream: HTMLVideoElement): Promise<void> {
   const time = stream.currentTime
   const name = nameNow()
   const recordings = await Promise.all([...players].map((player) => ask(player, time)))
-  const handover = { recording: recordings.find((tracks) => tracks.length) ?? [], time, name, stream }
+  // Only live streams have no end.
+  const channel = stream.duration === Infinity ? channelHere() : undefined
+  const handover = { recording: recordings.find((tracks) => tracks.length) ?? [], time, name, channel, fetch, stream }
   const page = window as ClipPage
   if (page.openSerpentsClip) return page.openSerpentsClip(handover)
   page.serpentsClip = handover

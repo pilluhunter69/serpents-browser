@@ -18,6 +18,8 @@ export interface Run {
   /** What has to be added to the times inside the pieces. */
   offset: number
   pieces: Piece[]
+  /** Whether the player skipped something right before this. */
+  hole?: boolean
 }
 
 /** One list for each buffer of the player: picture and sound, or both in one. */
@@ -50,6 +52,10 @@ export interface Handover {
   time: number
   /** Name for the file, without the ending. */
   name: string
+  /** For a stream that is live, to get what happened before the recording. */
+  channel?: string
+  /** The browser's own one, without what other scripts on the page did to it. */
+  fetch: typeof fetch
   stream: HTMLVideoElement
 }
 

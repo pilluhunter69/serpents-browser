@@ -108,6 +108,75 @@ test('makes one video out of a stream that changed its quality', async () => {
   await tab.close()
 })
 
+test('has what happened before somebody opened the stream', async (t) => {
+  const tab = await openStream('https://www.twitch.tv/serpents?joined=14', 17)
+  const label = () => inEditor(tab, (root) => root.querySelector('[role=status]')?.textContent)
+  const longest = () => inEditor(tab, (root) => Number(root.querySelector('[aria-label="End of the clip"]').max))
+  await openEditor(tab)
+  await t.test('and shows the rest until that is there', async () => {
+    assert.ok(Math.abs((await longest()) - 4.5) < 1, `${await longest()} seconds`)
+    assert.equal(await label(), 'Getting the rest of the last minute.')
+  })
+  await t.test('in one piece with the recording', async () => {
+    await until(async () => (await longest()) > 17, 'the longer recording')
+    assert.equal(await label(), undefined)
+    await app.shot(tab, 'clip-earlier')
+    const before = clips()
+    await press(tab, 'Save clip')
+    // Cutting takes only a moment. If the two parts did not fit together, the picture would have to be made again.
+    const name = await until(() => clips().find((name) => !before.includes(name)), 'the file', 5)
+    const video = await look(tab, name)
+    assert.ok(Math.abs(video.duration - 18.5) < 1, `it is ${video.duration} seconds long`)
+    assert.deepEqual([video.videoWidth, video.videoHeight, video.sound], [640, 360, true])
+  })
+  await tab.close()
+})
+
+test('also where picture and sound come in the same pieces', async () => {
+  const tab = await openStream('https://www.twitch.tv/serpents?both', 17)
+  await openEditor(tab)
+  await until(() => inEditor(tab, (root) => Number(root.querySelector('[aria-label="End of the clip"]').max) > 17), 'the longer recording')
+  const before = clips()
+  await press(tab, 'Save clip')
+  const name = await until(() => clips().find((name) => !before.includes(name)), 'the file', 5)
+  const video = await look(tab, name)
+  assert.ok(Math.abs(video.duration - 18.5) < 1, `it is ${video.duration} seconds long`)
+  assert.deepEqual([video.videoWidth, video.videoHeight, video.sound], [640, 360, true])
+  await tab.close()
+})
+
+test('has the last minute after a stutter too', async (t) => {
+  // The connection is gone for ten seconds. After eight seconds, the player goes on with the 14th.
+  const save = async (channel, expected) => {
+    const tab = await app.open(`https://www.twitch.tv/${channel}?breaks=4-14`)
+    const time = () => tab.evaluate(() => document.querySelector('video').currentTime)
+    await until(async () => (await time()) > 7.5, 'the stutter', 20)
+    await until(async () => (await time()) < 1, 'what is live', 20)
+    await until(async () => (await time()) > 4, 'the rest', 20)
+    await openEditor(tab)
+    await until(() => inEditor(tab, (root, expected) => Number(root.querySelector('[aria-label="End of the clip"]').max) > expected - 1.5, expected), 'the whole recording')
+    await app.shot(tab, `clip-after-stutter-${channel}`)
+    const before = clips()
+    await press(tab, 'Save clip')
+    // This only cuts, so the parts have to fit together.
+    const name = await until(() => clips().find((name) => !before.includes(name)), 'the file', 5)
+    const video = await look(tab, name)
+    assert.ok(Math.abs(video.duration - expected) < 1.5, `it is ${video.duration} seconds long`)
+    assert.deepEqual([video.videoWidth, video.videoHeight, video.sound], [640, 360, true])
+    await tab.close()
+  }
+  await t.test('without what somebody missed', () => save('others', 12.5))
+  await t.test('or with it, if the channel saves its streams', () => save('serpents', 18.5))
+})
+
+test('says when a channel does not save its streams', async () => {
+  const tab = await openStream('https://www.twitch.tv/others?joined=14', 17)
+  await openEditor(tab)
+  await until(() => inEditor(tab, (root) => /does not save/.test(root.querySelector('[role=status]')?.textContent)), 'the note')
+  assert.ok(await inEditor(tab, (root) => [...root.querySelectorAll('button')].some(({ textContent }) => textContent === 'Save clip')))
+  await tab.close()
+})
+
 test('can be switched off', async () => {
   await app.change({ twitch: { clips: false } })
   await until(async () => !(await scripts()).includes('clips.js'), 'the change')

@@ -4,7 +4,8 @@
  * Twitch puts its ads into the stream itself, so blocking requests does not
  * help. A script on the page has to get the stream without them instead. The
  * buttons for clips (../clips) and downloads (../downloads) are scripts too, and
- * so is what shows channels that banned somebody (../guest).
+ * so are what shows channels that banned somebody (../guest) and what keeps
+ * streams live (../live).
  */
 import { LOAD_EDITOR, SAVE_CLIP, type Clip } from '../clips/recording'
 import { DOWNLOAD_PAGE } from '../downloads/message'
@@ -18,8 +19,8 @@ const TWITCH = ['https://*.twitch.tv/*']
 
 function scriptsFor({ twitch, youtube }: Settings): Script[] {
   const scripts: Script[] = []
-  // Both change how the player starts, so they have to run before the page. The clip button comes first.
-  const onTwitch = [...(twitch.clips ? ['clips.js'] : []), ...(twitch.blockAds ? ['twitch-ads.js'] : [])]
+  // They change how the player starts, so they have to run before the page. The ad blocker comes last.
+  const onTwitch = [...(twitch.stayLive ? ['live.js'] : []), ...(twitch.clips ? ['clips.js'] : []), ...(twitch.blockAds ? ['twitch-ads.js'] : [])]
   if (onTwitch.length) scripts.push({ id: 'twitch', matches: TWITCH, js: onTwitch, allFrames: true, runAt: 'document_start', world: 'MAIN' })
   if (twitch.clips) scripts.push({ id: 'twitch-clips', matches: TWITCH, js: ['clips-bridge.js'], allFrames: true, runAt: 'document_start' })
   if (twitch.showBanned) scripts.push({ id: 'twitch-guest', matches: TWITCH, js: ['guest.js'], allFrames: true, runAt: 'document_start' })
@@ -27,7 +28,15 @@ function scriptsFor({ twitch, youtube }: Settings): Script[] {
   return scripts
 }
 
-export async function applyToSites(settings: Settings): Promise<void> {
+let last = Promise.resolve()
+
+/** The settings can change again while this is still busy with the ones before. */
+export function applyToSites(settings: Settings): Promise<void> {
+  last = last.catch(() => undefined).then(() => register(settings))
+  return last
+}
+
+async function register(settings: Settings): Promise<void> {
   const scripts = scriptsFor(settings)
   const before = await chrome.scripting.getRegisteredContentScripts()
   const known = (id: string): boolean => before.some((script) => script.id === id)
