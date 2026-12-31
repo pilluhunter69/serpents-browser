@@ -2,6 +2,8 @@
 // pieces, picture and sound apart, and with the description in front of every
 // two seconds of picture. The seconds in the picture are those of the stream.
 const [, change] = /change=(\d+)/.exec(name) ?? []
+// Somebody who opened the stream later has only what came after that second.
+const [, joined = 0] = /joined=(\d+)/.exec(name) ?? []
 
 function split(file) {
   const view = new DataView(file)
@@ -31,10 +33,11 @@ async function play() {
   const pictures = source.addSourceBuffer('video/mp4;codecs="avc1.4D401E"')
   const playSound = async () => {
     await append(sounds, [sound.init])
-    for (let i = 0; i < sound.frames.length; i += 5) await append(sounds, sound.frames.slice(i, i + 5))
+    const start = Math.round((joined / 24) * sound.frames.length)
+    for (let i = start; i < sound.frames.length; i += 5) await append(sounds, sound.frames.slice(i, i + 5))
   }
   const playPicture = async () => {
-    for (let i = 0; i < picture.frames.length; i += 3) {
+    for (let i = joined * 30; i < picture.frames.length; i += 3) {
       const { init, frames } = change && i >= change * 30 ? small : picture
       await append(pictures, [...(i % 60 ? [] : [init]), ...frames.slice(i, i + 3)])
     }

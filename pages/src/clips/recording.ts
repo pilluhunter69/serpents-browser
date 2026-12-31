@@ -50,6 +50,10 @@ export interface Handover {
   time: number
   /** Name for the file, without the ending. */
   name: string
+  /** For a stream that is live, to get what happened before the recording. */
+  channel?: string
+  /** The browser's own one, without what other scripts on the page did to it. */
+  fetch: typeof fetch
   stream: HTMLVideoElement
 }
 

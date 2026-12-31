@@ -26,6 +26,8 @@ interface Strip<T extends InputTrack> {
   track: T
   /** What has to be added to the times in the track. */
   offset: number
+  /** How it is encoded. Two strips with the same one fit together. */
+  encoding: string
   packets: { time: number; bytes: number; complete: boolean }[]
 }
 
@@ -35,12 +37,17 @@ interface Work {
   signal: AbortSignal
 }
 
+/** What a decoder has to know about a track. */
+const configOf = async (track: InputTrack) => (await (track.isVideoTrack() ? track.getDecoderConfig() : (track as InputAudioTrack).getDecoderConfig())) as VideoDecoderConfig & AudioDecoderConfig
+
 async function strip<T extends InputTrack>(track: T, offset: number): Promise<Strip<T>> {
   const packets = []
   for await (const packet of new EncodedPacketSink(track).packets(undefined, undefined, { metadataOnly: true })) {
     packets.push({ time: packet.timestamp + offset, bytes: packet.byteLength, complete: packet.type === 'key' })
   }
-  return { track, offset, packets }
+  const { codec, codedWidth, codedHeight, description } = await configOf(track)
+  const details = ArrayBuffer.isView(description) ? new Uint8Array(description.buffer, description.byteOffset, description.byteLength) : new Uint8Array((description ?? new ArrayBuffer()) as ArrayBuffer)
+  return { track, offset, encoding: [codec, codedWidth, codedHeight, details].join(), packets }
 }
 
 export class Material {
@@ -61,6 +68,7 @@ export class Material {
       if (sound) sounds.push(await strip(sound, offset))
     }
     const starts = pictures.flatMap(({ packets }) => packets.filter(({ complete }) => complete).map(({ time }) => time))
+    console.log('CLIPDEBUG encodings', JSON.stringify([...pictures, ...sounds].map((s) => [s.encoding, s.packets.length, s.packets[0]?.time, s.packets.at(-1)?.time])))
     return new Material(pictures, sounds, starts)
   }
 
@@ -85,19 +93,23 @@ export class Material {
 
   /** Height of the picture between two times, and whether it stays the same. */
   height(from: number, to: number): { height: number; same: boolean } {
-    const heights = this.during(this.pictures, from, to).map(({ track }) => track.displayHeight)
-    return { height: Math.max(...heights), same: heights.length === 1 }
+    const strips = this.during(this.pictures, from, to)
+    return { height: Math.max(...strips.map(({ track }) => track.displayHeight)), same: new Set(strips.map(({ encoding }) => encoding)).size === 1 }
   }
 
   /** Cuts without touching picture or sound, which takes only a moment. */
   async cut(from: number, to: number): Promise<Blob> {
-    const [picture] = this.during(this.pictures, from, to)
+    const pictures = this.during(this.pictures, from, to)
     const file = createFile()
-    const target = new EncodedVideoPacketSource((await picture!.track.getCodec())!)
+    const target = new EncodedVideoPacketSource((await pictures[0]!.track.getCodec())!)
     file.addVideoTrack(target)
     const sound = await this.copySound(file, from, to)
     await file.start()
-    await Promise.all([sound(), copy(picture!, target, from, to).then(() => target.close())])
+    const picture = async (): Promise<void> => {
+      for (const strip of pictures) await copy(strip, target, from, to)
+      target.close()
+    }
+    await Promise.all([sound(), picture()])
     return finish(file)
   }
 
@@ -166,7 +178,7 @@ async function copy(
   const sink = new EncodedPacketSink(track)
   const first = await sink.getKeyPacket(from - offset + 0.0005) ?? (await sink.getFirstKeyPacket())
   if (!first) return
-  const config = (await (track.isVideoTrack() ? track.getDecoderConfig() : (track as InputAudioTrack).getDecoderConfig())) as VideoDecoderConfig & AudioDecoderConfig
+  const config = await configOf(track)
   for await (const packet of sink.packets(first)) {
     const time = packet.timestamp + offset
     if (time >= to) break

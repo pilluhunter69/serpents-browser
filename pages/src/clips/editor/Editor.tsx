@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { SAVE_CLIP, type Clip, type Handover } from '../recording'
+import { LENGTH, SAVE_CLIP, type Clip, type Handover, type Recording } from '../recording'
+import { withEarlier } from './earlier'
 import { Material } from './material'
 import { preview } from './preview'
 import { Trimmer } from './Trimmer'
@@ -26,7 +27,14 @@ function download(file: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(address), 60_000)
 }
 
-export function Editor({ handover: { recording, time, name, stream }, onClose }: { handover: Handover; onClose: () => void }) {
+/** What is going on with the part from before somebody opened the stream. */
+type Earlier = 'loading' | 'missing'
+const EARLIER: Record<Earlier, string> = {
+  loading: 'Getting what happened before you joined.',
+  missing: 'This channel does not save its streams, so a clip can only start where you joined.'
+}
+
+export function Editor({ handover: { recording, time, name, channel, fetch, stream }, onClose }: { handover: Handover; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const work = useRef<AbortController>(null)
@@ -37,6 +45,9 @@ export function Editor({ handover: { recording, time, name, stream }, onClose }:
   const [size, setSize] = useState<Size>('full')
   const [progress, setProgress] = useState<number>()
   const [problem, setProblem] = useState('')
+  const [earlier, setEarlier] = useState<Earlier>()
+  /** Whether somebody chose a part already. */
+  const chose = useRef(false)
 
   /** Zero in the editor, on the clock of the player. */
   const begin = material?.starts[0] ?? 0
@@ -47,21 +58,44 @@ export function Editor({ handover: { recording, time, name, stream }, onClose }:
     dialog.current?.focus()
     const { muted, volume } = stream
     stream.muted = true
-    void Material.read(recording)
-      .then(async (found) => {
-        const first = found.starts[0]
-        if (first === undefined || time - first < SHORTEST) throw new Error('nothing recorded')
-        const latest = found.starts.findLast((start) => start <= time - USUAL) ?? first
-        setMaterial(found)
-        setRange({ from: latest - first, to: time - first })
-        Object.assign(video.current!, { muted, volume })
-        await preview(video.current!, recording, first)
-        video.current!.currentTime = latest - first
-        await video.current!.play()
-      })
-      .catch(() => setProblem('There is nothing to save yet. Let the stream play for a few seconds, then try again.'))
+    const closed = new AbortController()
+
+    /** Shows a recording. If it is a longer one, the chosen part stays the same. */
+    async function show(recording: Recording, before?: Material): Promise<Material> {
+      const found = await Material.read(recording)
+      const [first] = found.starts
+      if (first === undefined || time - first < SHORTEST) throw new Error('nothing recorded')
+      if (closed.signal.aborted || work.current) return found
+      const player = video.current!
+      const added = before ? before.starts[0]! - first : 0
+      const latest = found.starts.findLast((start) => start <= time - USUAL) ?? first
+      const [position, stopped] = [player.currentTime + added, Boolean(before) && player.paused]
+      setMaterial(found)
+      setRange((range) => (chose.current ? { from: range.from + added, to: range.to + added } : { from: latest - first, to: time - first }))
+      Object.assign(player, { muted, volume })
+      await preview(player, recording, first)
+      player.currentTime = chose.current ? position : latest - first
+      if (!stopped) await player.play()
+      return found
+    }
+
+    async function open(): Promise<void> {
+      const found = await show(recording).catch(() => undefined)
+      const recorded = found ? time - found.starts[0]! : 0
+      let more: Recording | undefined
+      if (channel && recorded < LENGTH - SHORTEST * 3) {
+        setEarlier('loading')
+        more = await withEarlier(fetch, channel, recording, time, closed.signal).catch(() => undefined)
+        const shown = more && (await show(more, found).catch(() => undefined))
+        setEarlier(shown ? undefined : 'missing')
+        if (shown) return
+      }
+      if (!found) setProblem('There is nothing to save yet. Let the stream play for a few seconds, then try again.')
+    }
+    void open()
     return () => {
       stream.muted = muted
+      closed.abort()
       work.current?.abort()
     }
   }, [])
@@ -86,11 +120,13 @@ export function Editor({ handover: { recording, time, name, stream }, onClose }:
     const possible = material!.starts.map((start) => start - begin).filter((start) => start <= range.to - SHORTEST)
     const from = possible.reduce((best, start) => (Math.abs(start - wanted) < Math.abs(best - wanted) ? start : best), 0)
     if (from === range.from) return
+    chose.current = true
     setRange({ ...range, from })
     seek(from)
   }
   const setTo = (wanted: number): void => {
     const to = Math.min(length, Math.max(range.from + SHORTEST, wanted))
+    chose.current = true
     setRange({ ...range, to })
     seek(Math.max(range.from, to - 0.1))
   }
@@ -124,6 +160,7 @@ export function Editor({ handover: { recording, time, name, stream }, onClose }:
       onClose()
     } catch (error) {
       console.error(error)
+      work.current = null
       setProgress(undefined)
       if (!signal.aborted) setProblem('This clip could not be saved. Try a different part of it.')
     }
@@ -153,6 +190,11 @@ export function Editor({ handover: { recording, time, name, stream }, onClose }:
             <output aria-label="Length of the clip">{clock(range.to - range.from)}</output>
           </div>
         </>
+      )}
+      {earlier && !problem && !busy && (
+        <p class="earlier" role="status">
+          {EARLIER[earlier]}
+        </p>
       )}
       {problem && (
         <p class="problem" role="alert">
