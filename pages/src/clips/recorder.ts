@@ -19,7 +19,7 @@ interface Track {
   scales: Map<number, number>
   runs: Run[]
   bytes: number
-  /** Where the last thing in the buffer ends. */
+  /** Where the last piece ends. */
   end: number
 }
 
@@ -69,10 +69,9 @@ function startOver({ source }: Track, time: number): void {
   }
 }
 
-/** Whether something at this time goes on with what is in the buffer, or replaces a part of it. */
-function fits(time: number, buffered: TimeRanges): boolean {
-  for (let i = 0; i < buffered.length; i++) if (time > buffered.start(i) - 0.5 && time < buffered.end(i) + 0.5) return true
-  return false
+/** Where the part of a buffer ends that has this time in it or next to it. */
+function endAt(time: number, buffered: TimeRanges): number | undefined {
+  for (let i = 0; i < buffered.length; i++) if (time > buffered.start(i) - 0.5 && time < buffered.end(i) + 0.5) return buffered.end(i)
 }
 
 function keep(track: Track, offset: number, data: Uint8Array<ArrayBuffer>, buffered: TimeRanges): void {
@@ -98,7 +97,7 @@ function keep(track: Track, offset: number, data: Uint8Array<ArrayBuffer>, buffe
   if (time !== undefined) {
     time += offset
     // Only live streams have no end. In a recording this means that somebody jumped back.
-    hole = last !== undefined && time < last - 1 && !fits(time, buffered) && track.source.duration === Infinity
+    hole = last !== undefined && time < last - 1 && endAt(time, buffered) === undefined && track.source.duration === Infinity
     if (hole) startOver(track, time)
     // After a jump back, or when the quality changes, the player goes on from there.
     drop(track, 'end', (piece) => piece.time >= time!)
@@ -126,8 +125,8 @@ MediaSource.prototype.addSourceBuffer = function (type) {
   buffer.addEventListener('updateend', () => {
     // Buffers that the player threw away cannot be asked anymore.
     if (![...this.sourceBuffers].includes(buffer)) return
-    const { buffered } = buffer
-    if (buffered.length) track.end = buffered.end(buffered.length - 1)
+    const last = track.runs.at(-1)?.pieces.at(-1)
+    track.end = (last && endAt(last.time, buffer.buffered)) ?? track.end
   })
   return buffer
 }
