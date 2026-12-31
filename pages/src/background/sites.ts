@@ -28,7 +28,15 @@ function scriptsFor({ twitch, youtube }: Settings): Script[] {
   return scripts
 }
 
-export async function applyToSites(settings: Settings): Promise<void> {
+let last = Promise.resolve()
+
+/** The settings can change again while this is still busy with the ones before. */
+export function applyToSites(settings: Settings): Promise<void> {
+  last = last.catch(() => undefined).then(() => register(settings))
+  return last
+}
+
+async function register(settings: Settings): Promise<void> {
   const scripts = scriptsFor(settings)
   const before = await chrome.scripting.getRegisteredContentScripts()
   const known = (id: string): boolean => before.some((script) => script.id === id)

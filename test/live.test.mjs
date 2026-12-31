@@ -11,48 +11,55 @@ before(async () => {
 })
 after(() => app?.stop())
 
-/** Opens a stream and writes down four times a second how it plays. */
+/** Opens a stream and writes down every second how much of it is loaded and not played yet. */
 async function watch(address, seconds) {
-  const tab = await app.open(address)
-  await until(() => tab.evaluate(() => window.ready), 'the stream')
-  const looks = await tab.evaluate(async (seconds) => {
-    const video = document.querySelector('video')
-    await video.play()
-    const looks = []
-    for (let i = 0; i < seconds * 4; i++) {
-      const { buffered, currentTime, playbackRate } = video
-      looks.push({ second: i / 4, ahead: buffered.end(buffered.length - 1) - currentTime, playbackRate, currentTime })
-      await new Promise((resolve) => setTimeout(resolve, 250))
+  const tab = await app.browser.newPage()
+  await tab.evaluateOnNewDocument(() => {
+    // Half a minute without a stutter would take too long here.
+    const { setTimeout } = window
+    window.setTimeout = (work, time, ...rest) => setTimeout(work, time >= 30_000 ? time / 4 : time, ...rest)
+    // What the engine gets to know, also from the script.
+    window.orders = []
+    const { postMessage } = Worker.prototype
+    Worker.prototype.postMessage = function (order, ...rest) {
+      if (order.funcName === 'setRebufferToLive') window.orders.push(order.args[0])
+      return postMessage.call(this, order, ...rest)
     }
-    return looks
-  }, seconds)
+  })
+  await tab.goto(address)
+  await until(() => tab.evaluate(() => window.ready), 'the stream')
+  const ahead = []
+  for (let second = 0; second < seconds; second++) {
+    ahead.push(await tab.evaluate(() => Number((document.querySelector('video').buffered.length && document.querySelector('video').buffered.end(0) - document.querySelector('video').currentTime).toFixed(1))))
+    await sleep(1000)
+  }
+  const orders = await tab.evaluate(() => window.orders)
   await tab.close()
-  return looks
+  return { ahead, orders }
 }
 
-test('skips ahead when a stream fell far behind', async () => {
-  const looks = await watch('https://www.twitch.tv/serpents?live=10', 26)
-  assert.ok(Math.max(...looks.map(({ ahead }) => ahead)) > 9, 'it did not fall behind')
-  const { ahead } = looks.at(-1)
-  assert.ok(ahead > 1 && ahead < 5, `there are ${ahead.toFixed(1)} seconds left to play`)
+test('goes on with what is live after a stutter', async () => {
+  const { ahead } = await watch('https://www.twitch.tv/serpents?breaks=4-14', 20)
+  assert.ok(ahead.at(-1) > 1 && ahead.at(-1) < 5.5, `seconds ahead: ${ahead}`)
+  assert.ok(Math.max(...ahead) < 6, `it was behind: ${ahead}`)
 })
 
-test('plays faster when it is only a bit', async () => {
-  const looks = await watch('https://www.twitch.tv/serpents?live=4', 20)
-  const fast = looks.filter(({ playbackRate }) => playbackRate > 1)
-  assert.ok(fast.length > 10, `it was faster ${fast.length} times`)
-  assert.ok(looks.slice(1).every(({ currentTime }, i) => currentTime - looks[i].currentTime < 1), 'it skipped something')
+test('waits for a calm moment when there is one stutter after another', async () => {
+  const { ahead } = await watch('https://www.twitch.tv/serpents?breaks=4-14,15-25', 46)
+  assert.ok(ahead.slice(26, 36).every((seconds) => seconds > 7), `it skipped again: ${ahead}`)
+  assert.ok(ahead.at(-1) > 1 && ahead.at(-1) < 5.5, `it stayed behind: ${ahead}`)
 })
 
 test('leaves recordings alone', async () => {
-  const looks = await watch('https://www.twitch.tv/videos/123', 10)
-  assert.ok(looks.every(({ playbackRate }) => playbackRate === 1))
-  assert.ok(looks.at(-1).currentTime < 12, `it is at ${looks.at(-1).currentTime} seconds`)
+  const { orders } = await watch('https://www.twitch.tv/videos/123?breaks=4-14', 3)
+  assert.ok(!orders.includes(true), `orders: ${orders}`)
 })
 
 test('can be switched off', async () => {
-  await app.change({ twitch: { stayLive: false } })
-  await until(async () => !(await scripts()).includes('live.js'), 'the change')
-  const looks = await watch('https://www.twitch.tv/serpents?live=10', 24)
-  assert.ok(looks.at(-1).ahead > 9, `there are ${looks.at(-1).ahead.toFixed(1)} seconds left to play`)
+  // Somebody may press the switch more than once.
+  for (const stayLive of [false, true, false]) await app.change({ twitch: { stayLive } })
+  await sleep(1000)
+  assert.ok(!(await scripts()).includes('live.js'), 'it is still there')
+  const { ahead } = await watch('https://www.twitch.tv/serpents?breaks=4-14', 20)
+  assert.ok(ahead.at(-1) > 9, `seconds ahead: ${ahead}`)
 })

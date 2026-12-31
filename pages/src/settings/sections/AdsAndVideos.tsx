@@ -15,7 +15,7 @@ export function AdsAndVideos({ settings: { twitch, youtube } }: { settings: Sett
       />
       <Toggle
         label="Stay live on Twitch"
-        hint="After a stutter, Twitch stays many seconds behind. This plays a bit faster or skips ahead until the stream is live again."
+        hint="After a stutter, Twitch goes on where it stopped and stays behind. This skips to what is live instead. Reload open Twitch tabs after a change."
         value={twitch.stayLive}
         onChange={(stayLive) => void updateSettings({ twitch: { stayLive } })}
       />

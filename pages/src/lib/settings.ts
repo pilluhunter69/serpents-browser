@@ -56,7 +56,7 @@ export interface Settings {
     clips: boolean
     /** Show chat and stream of channels that banned the user. */
     showBanned: boolean
-    /** Catch up when a stream fell behind. */
+    /** Skip to what is live after a stutter. */
     stayLive: boolean
   }
   youtube: { downloads: boolean }

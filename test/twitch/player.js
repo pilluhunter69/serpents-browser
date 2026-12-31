@@ -4,9 +4,20 @@
 //   change=10    another quality from that second on
 //   joined=14    only what came after that second, for somebody who opened the stream then
 //   both         the same, with picture and sound in the same pieces
-//   live=8       comes second by second, after eight seconds with a break that is this long
+//   breaks=4-14  comes second by second, with a connection that is gone from the 4th to the 14th
 const [, change] = /change=(\d+)/.exec(name) ?? []
 const [, joined = 0] = /joined=(\d+)/.exec(name) ?? []
+const breaks = [...name.matchAll(/(\d+)-(\d+)/g)].map(([, from, to]) => [Number(from), Number(to)])
+
+/** What the page said last, by name. */
+const orders = {}
+let skip = false
+addEventListener('message', ({ data }) => {
+  // The real one would stumble over messages of others.
+  if (!data.funcName) return postMessage({ stranger: data })
+  orders[data.funcName] = data.args
+  if (data.funcName === 'onClientSinkBuffering' && orders.setRebufferToLive?.[0]) skip = true
+})
 
 function split(file) {
   const view = new DataView(file)
@@ -67,22 +78,39 @@ async function playBoth() {
   postMessage({ ready: true })
 }
 
-async function playLive(pause) {
-  const { init, frames } = await load('picture')
+async function playLive() {
+  const [picture, sound] = await Promise.all(['picture', 'sound'].map(load))
   const source = await open()
-  const buffer = source.addSourceBuffer('video/mp4;codecs="avc1.4D401E"')
+  const [sounds, pictures] = ['mp4a.40.2', 'avc1.4D401E'].map((codec) => source.addSourceBuffer(`video/mp4;codecs="${codec}"`))
   source.duration = Infinity
-  const start = performance.now()
-  for (let second = 0; second < 90; second++) {
+  const begin = performance.now()
+  /** Seconds of the stream: the next one to load, and the one that is zero for the viewer. */
+  let [next, zero] = [0, 0]
+  while (next < 120) {
+    const now = (performance.now() - begin) / 1000
+    if (skip) {
+      for (const buffer of [sounds, pictures]) {
+        buffer.remove(0, Infinity)
+        await new Promise((resolve) => buffer.addEventListener('updateend', resolve, { once: true }))
+      }
+    }
     // Four seconds are there from the start.
-    const due = second >= 8 && second < 8 + pause ? 4 + pause : second - 4
-    await new Promise((resolve) => setTimeout(resolve, start + due * 1000 - performance.now()))
-    buffer.timestampOffset = second - (second % 24)
-    await append(buffer, [...(second % 2 ? [] : [init]), ...frames.slice((second % 24) * 30, ((second % 24) + 1) * 30)])
-    postMessage({ ready: true })
+    if (next >= now + 4 || breaks.some(([from, to]) => now >= from && now < to)) {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      continue
+    }
+    const start = skip
+    if (skip) {
+      skip = false
+      next = zero = 2 * Math.floor((now + 1) / 2)
+    }
+    const second = next++ % 24
+    for (const buffer of [sounds, pictures]) buffer.timestampOffset = next - 1 - second - zero
+    const part = (frames) => frames.slice(Math.round((second * frames.length) / 24), Math.round(((second + 1) * frames.length) / 24))
+    await append(sounds, [sound.init, ...part(sound.frames)])
+    await append(pictures, [...(second % 2 ? [] : [picture.init]), ...part(picture.frames)])
+    postMessage({ ready: true, start })
   }
 }
-// The real one gets messages of its own and would stumble over others.
-addEventListener('message', ({ data }) => postMessage({ stranger: data }))
-const [, pause] = /live=(\d+)/.exec(name) ?? []
-void (pause ? playLive(Number(pause)) : name.includes('both') ? playBoth() : play())
+
+void (breaks.length ? playLive() : name.includes('both') ? playBoth() : play())

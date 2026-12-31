@@ -11,13 +11,19 @@
   <div class="controls"><div class="player-controls__right-control-group"></div></div>
 </div>
 <script>
+  // The part of Twitch's player that is on the page. It talks to its engine in the worker like the real one.
   window.strangers = []
   const video = document.querySelector('video')
   const script = new Blob(["importScripts('https://assets.twitch.tv/assets/amazon-ivs-wasmworker.min-test.js')"])
-  const player = new Worker(URL.createObjectURL(script), { name: location.search })
-  player.addEventListener('message', ({ data }) => {
+  const engine = new Worker(URL.createObjectURL(script), { name: location.search })
+  const tell = (funcName, ...args) => engine.postMessage({ id: 0, funcName, args })
+  engine.addEventListener('message', ({ data }) => {
     if (data.handle) video.srcObject = data.handle
     if (data.ready) window.ready = true
     if (data.stranger) window.strangers.push(data.stranger)
+    if (data.start) video.currentTime = 0
   })
+  video.addEventListener('waiting', () => !video.seeking && tell('onClientSinkBuffering'))
+  video.addEventListener('playing', () => tell('onClientSinkPlaying'))
+  tell('load', location.pathname.startsWith('/videos/') ? 'https://usher.ttvnw.net/vod/123.m3u8' : 'https://usher.ttvnw.net/api/v2/channel/hls/serpents.m3u8')
 </script>

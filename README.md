@@ -15,7 +15,7 @@ Chromium. It runs the same websites and extensions as Chrome.
 - Blocks requests to well-known trackers, and does not report to Google
 - Blocks ads on Twitch, and adds an ad blocker for all other sites with one click
 - Clip button on Twitch that saves the last minute of a stream as a video, even right after you joined
-- Twitch streams that catch up after a stutter
+- Twitch streams that are live again after a stutter
 - Chat and streams of Twitch channels that banned you, to watch and read
 - Download button on YouTube
 - Warns about scam sites, fake addresses and fake login pages, and asks before it
@@ -97,15 +97,15 @@ All of this is in **Settings > Ads and videos**.
   notice says *Blocking ads*. Twitch works against this, so ads can come back until the
   next version of the browser.
 - **Staying live:** after a stutter, Twitch's player goes on where it stopped and stays that
-  far behind. The browser lets it play a bit faster until the stream is live again. After a
-  long stutter, it skips ahead.
+  far behind. In this browser it goes on with what is live by then. If a stream stutters a
+  lot, it first waits until that gets better.
 - **Clips:** the scissors on the player open the last 60 seconds of the stream. Drag the
-  ends, then save it. If you joined less than a minute ago, the part before that comes from
-  the broadcast that Twitch saves while the stream runs. That takes up to ten seconds, and
-  some streamers do not let Twitch save theirs. The file has the quality of the stream. If
-  it gets bigger than the 20 MB that Discord takes without Nitro, there is also a smaller
-  one. A clip is a video on your computer and not a link on Twitch, so it also works where
-  the streamer switched clips off.
+  ends, then save it. If you joined less than a minute ago or missed something because of a
+  stutter, the rest comes from the broadcast that Twitch saves while the stream runs. That
+  takes up to ten seconds, and some streamers do not let Twitch save theirs. The file has
+  the quality of the stream. If it gets bigger than the 20 MB that Discord takes without
+  Nitro, there is also a smaller one. A clip is a video on your computer and not a link on
+  Twitch, so it also works where the streamer switched clips off.
 - **Channels that banned you:** Twitch hides the chat of such a channel, and its stream too
   if the streamer wants that. People without an account still see both, so the browser
   shows them to you the same way, without your login. You cannot write there. Twitch's

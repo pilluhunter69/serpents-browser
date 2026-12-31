@@ -1,10 +1,10 @@
 /**
  * Runs on Twitch before the page itself. After a stutter, Twitch's player goes on
- * where it stopped, so from then on it is that far behind. It also knows how to go
- * on with what is live by then, but Twitch leaves that off. This turns it on.
+ * where it stopped, so from then on it is that far behind. Its engine can also skip
+ * to what is live by then, but Twitch leaves that off. This turns it on.
  *
- * On a bad connection that would go on and on, because what is live is never loaded
- * ahead. So after a stutter the stream has to run for a while before it can skip again.
+ * Right behind what is live there is hardly anything loaded ahead. On a bad connection
+ * the stream would stutter again and again there, so it only skips after a calm while.
  */
 
 /** What a player says to its engine, which runs in a worker. */
@@ -15,34 +15,34 @@ interface Order {
   args?: unknown[]
 }
 
-/** How long a stream has to run without a stutter, in milliseconds. It doubles if that was not enough. */
+/** How long a stream has to play without a stutter, in milliseconds. It doubles when that was not enough. */
 const CALM = 30_000
-const MOST_CALM = 16 * 60_000
+const MOST_CALM = 240_000
 
 class Stream {
-  private skips = true
+  /** Whether the engine skips at the next stutter. */
+  private skips = false
+  /** Whether it went on where it stopped. */
   private behind = false
   private calm = CALM
   private timer = 0
 
   constructor(private readonly tell: (funcName: string, ...args: unknown[]) => void) {
-    tell('setRebufferToLive', true)
+    this.allow(true)
   }
 
-  /** There is nothing left to play. If it may skip, the engine is about to do it. */
+  /** There is nothing left to play. */
   stutter(): void {
     this.stop()
-    if (this.skips) {
-      this.allow(false)
-    } else {
-      this.behind = true
-      this.calm = Math.min(this.calm * 2, MOST_CALM)
-    }
+    if (this.skips) return this.allow(false)
+    // It was too early to skip.
+    if (!this.behind) this.calm = Math.min(this.calm * 2, MOST_CALM)
+    this.behind = true
   }
 
   play(): void {
     this.stop()
-    if (!this.skips) this.timer = window.setTimeout(() => this.goLive(), this.calm)
+    if (!this.skips) this.timer = window.setTimeout(() => this.goOn(), this.calm)
   }
 
   /** After a break by the viewer, the player goes on with what is live anyway. */
@@ -60,11 +60,12 @@ class Stream {
     this.tell('setRebufferToLive', skips)
   }
 
-  private goLive(): void {
+  /** It was calm for long enough. */
+  private goOn(): void {
     this.allow(true)
     if (this.behind) {
       this.behind = false
-      // Told that there is nothing left to play, the engine skips.
+      // The engine skips when it hears that there is nothing left to play.
       this.tell('onClientSinkBuffering')
       this.allow(false)
     } else {
@@ -80,17 +81,15 @@ function follow(engine: Worker, { id, funcName, args }: Order): void {
   if (!engines.has(engine)) engines.set(engine, new Map())
   const streams = engines.get(engine)!
   const stream = streams.get(id)
+  const tell = (funcName: string, ...args: unknown[]): void => { (window as { note?: (text: string) => void }).note?.(`!!! ${funcName} ${args}`); send.call(engine, { id, funcName, args }) }
   if (funcName === 'onClientSinkBuffering') stream?.stutter()
   else if (funcName === 'onClientSinkPlaying') stream?.play()
   else if (funcName === 'pause') stream?.pause()
   else if (funcName === 'load') {
     stream?.stop()
     // Recordings would start again from the beginning instead.
-    if (String(args?.[0]).includes('/channel/hls/')) streams.set(id, new Stream((funcName, ...args) => { (window as { note?: (text: string) => void }).note?.(`!!! ${funcName} ${args}`); send.call(engine, { id, funcName, args }) }))
-    else if (stream) {
-      streams.delete(id)
-      send.call(engine, { id, funcName: 'setRebufferToLive', args: [false] })
-    }
+    if (String(args?.[0]).includes('/channel/hls/')) streams.set(id, new Stream(tell))
+    else if (streams.delete(id)) tell('setRebufferToLive', false)
   }
 }
 
