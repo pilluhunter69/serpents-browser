@@ -167,7 +167,7 @@ async function toRun(strands: Strand[], type: string, from: number, shift: numbe
   return { type, init: data.slice(0, description.end), offset: time, pieces: [{ time, data: data.subarray(description.end) }] }
 }
 
-/** The recording with the part from before it, or nothing if there is none. It ends at `time`. */
+/** The recording with the part from before it, or nothing if Twitch does not save this channel. It ends at `time`. */
 export async function withEarlier(fetch: Fetch, channel: string, recording: Recording, time: number, signal: AbortSignal): Promise<Recording | undefined> {
   const kind = async (runs: Run[]): Promise<Input> => {
     const { init, pieces } = runs.at(-1)!
@@ -180,7 +180,7 @@ export async function withEarlier(fetch: Fetch, channel: string, recording: Reco
   // The last run has the quality that somebody watches now. Whatever was before it can be replaced.
   const run = recording[index]?.at(-1)
   const first = picture && (await new EncodedPacketSink(picture).getFirstKeyPacket())
-  if (!run || !picture || !first) return
+  if (!run || !picture || !first) throw new Error('nothing recorded')
   const start = first.timestamp + run.offset
   const list = await findList(fetch, channel, picture.displayHeight, (await picture.getCodecParameterString()) ?? '')
   if (!list) return
@@ -196,14 +196,14 @@ export async function withEarlier(fetch: Fetch, channel: string, recording: Reco
     if (found || Date.now() > end) break
     await wait(1500)
   }
-  if (!found || signal.aborted) return
+  if (!found) throw new Error('not in the saved broadcast')
 
   const parts = await Promise.all(found.before)
   /** From the clock of the saved broadcast to the one of the player. */
   const shift = start - found.at
   const complete = parts.flatMap((part) => [...part.complete.values()])
   const from = complete.findLast((at) => at + shift <= time - LENGTH) ?? complete[0]!
-  if (from >= found.at) return
+  if (from >= found.at) return recording
   const pictures = { tracks: parts.map((part) => part.picture), to: found.at }
   const sounds = parts.flatMap((part) => part.sound ?? [])
   const all = await Promise.all(

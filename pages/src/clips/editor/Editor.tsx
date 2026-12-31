@@ -27,11 +27,12 @@ function download(file: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(address), 60_000)
 }
 
-/** What is going on with the part from before somebody opened the stream. */
-type Earlier = 'loading' | 'missing'
-const EARLIER: Record<Earlier, string> = {
-  loading: 'Getting what happened before you joined.',
-  missing: 'This channel does not save its streams, so a clip can only start where you joined.'
+/** What is going on with what the recording does not have. */
+type Rest = 'loading' | 'missing' | 'failed'
+const REST: Record<Rest, string> = {
+  loading: 'Getting the rest of the last minute.',
+  missing: 'This channel does not save its streams, so a clip only has what you watched.',
+  failed: 'The rest of the last minute could not be loaded.'
 }
 
 export function Editor({ handover: { recording, time, name, channel, fetch, stream }, onClose }: { handover: Handover; onClose: () => void }) {
@@ -45,7 +46,7 @@ export function Editor({ handover: { recording, time, name, channel, fetch, stre
   const [size, setSize] = useState<Size>('full')
   const [progress, setProgress] = useState<number>()
   const [problem, setProblem] = useState('')
-  const [earlier, setEarlier] = useState<Earlier>()
+  const [rest, setRest] = useState<Rest>()
   /** Whether somebody chose a part already. */
   const chose = useRef(false)
 
@@ -83,14 +84,21 @@ export function Editor({ handover: { recording, time, name, channel, fetch, stre
 
     async function open(): Promise<void> {
       const found = await read(recording)
-      const recorded = found ? time - found.starts[0]! : 0
-      const search = channel && recorded < LENGTH - 3 ? withEarlier(fetch, channel, recording, time, closed.signal).catch(() => undefined) : undefined
-      if (search) setEarlier('loading')
+      const whole = found && time - found.starts[0]! > LENGTH - 3 && !recording.flat().some(({ hole }) => hole)
+      const search =
+        channel && !whole
+          ? withEarlier(fetch, channel, recording, time, closed.signal).then(
+              (longer) => longer ?? 'missing',
+              () => 'failed' as const
+            )
+          : undefined
+      if (search) setRest('loading')
       if (found) await show(recording, found)
-      const longer = await search
+      const result = await search
+      const longer = typeof result === 'object' ? result : undefined
       const all = await read(longer)
       if (closed.signal.aborted) return
-      setEarlier(search && !all ? 'missing' : undefined)
+      setRest(typeof result === 'string' ? result : undefined)
       // Whoever is saving already has chosen without it.
       if (all && !work.current) await show(longer!, all, found)
       else if (!found) throw new Error('nothing recorded')
@@ -194,9 +202,9 @@ export function Editor({ handover: { recording, time, name, channel, fetch, stre
           </div>
         </>
       )}
-      {earlier && !problem && !busy && (
-        <p class="earlier" role="status">
-          {EARLIER[earlier]}
+      {rest && !problem && !busy && (
+        <p class="rest" role="status">
+          {REST[rest]}
         </p>
       )}
       {problem && (

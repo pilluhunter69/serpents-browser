@@ -1,98 +1,100 @@
 /**
- * Keeps live streams on Twitch live. After a stutter, Twitch's player goes on
- * where it stopped and stays that far behind, often for good. If it is only a
- * few seconds, this lets it play a bit faster, so nothing gets lost. If it is
- * more, it skips ahead.
+ * Runs on Twitch before the page itself. After a stutter, Twitch's player goes on
+ * where it stopped, so from then on it is that far behind. It also knows how to go
+ * on with what is live by then, but Twitch leaves that off. This turns it on.
+ *
+ * On a bad connection that would go on and on, because what is live is never loaded
+ * ahead. So after a stutter the stream has to run for a while before it can skip again.
  */
-const LOOK_EVERY = 250
-/** Long enough to see some pieces arrive. They have up to two seconds each. */
-const LOOK_BACK = 6000
-const LONGEST_PIECE = 2
-/** Seconds that have to be left when the next piece arrives. */
-const SPARE = 1
-/** More seconds than this are skipped. */
-const SKIP = 4
-/** The sound keeps its pitch, so this is hard to notice. */
-const FASTER = 1.1
-/** After every stutter it stays a bit further behind for a while, so that it does not stutter all the time. */
-const MOST_CARE = 3
-const CALM = 60_000
 
-interface Look {
-  at: number
-  /** Where the loaded part of the stream ends. */
-  end: number
-  /** How many seconds of it are left. */
-  ahead: number
+/** What a player says to its engine, which runs in a worker. */
+interface Order {
+  /** The number of the player. */
+  id: number
+  funcName: string
+  args?: unknown[]
 }
 
-class Follower {
-  private looks: Look[] = []
-  private faster = false
-  private corrected = false
-  private care = 0
-  private calmSince = 0
+/** How long a stream has to run without a stutter, in milliseconds. It doubles if that was not enough. */
+const CALM = 30_000
+const MOST_CALM = 16 * 60_000
 
-  constructor(private readonly video: HTMLVideoElement) {
-    video.addEventListener('waiting', () => {
-      // Skipping ahead waits for a moment too, and so does the start.
-      if (video.seeking || this.looks.length < 2) return
-      this.care = Math.min(MOST_CARE, this.care + 1)
-      this.calmSince = performance.now()
-    })
-    // Twitch's player catches up too, but much slower. Changing that back once between two looks is enough.
-    video.addEventListener('ratechange', () => {
-      if (!this.faster || this.corrected || video.playbackRate === FASTER) return
-      this.corrected = true
-      video.playbackRate = FASTER
-    })
+class Stream {
+  private skips = true
+  private behind = false
+  private calm = CALM
+  private timer = 0
+
+  constructor(private readonly tell: (funcName: string, ...args: unknown[]) => void) {
+    tell('setRebufferToLive', true)
   }
 
-  look(): void {
-    const { video } = this
-    const { buffered, currentTime } = video
-    // Recordings and clips have an end.
-    if (video.duration !== Infinity || video.paused || video.seeking || !buffered.length) return this.forget()
-    const at = performance.now()
-    const end = buffered.end(buffered.length - 1)
-    this.looks.push({ at, end, ahead: end - currentTime })
-    if (at - this.looks[0]!.at < LOOK_BACK) return
-    while (at - this.looks[1]!.at >= LOOK_BACK) this.looks.shift()
-    if (this.care && at - this.calmSince > CALM) {
-      this.care--
-      this.calmSince = at
-    }
-    const piece = Math.min(LONGEST_PIECE, Math.max(...this.looks.slice(1).map((look, i) => look.end - this.looks[i]!.end)))
-    const needed = piece + SPARE + (this.care * Math.max(1, piece)) / 2
-    this.catchUp(Math.min(...this.looks.map(({ ahead }) => ahead)) - needed)
-  }
-
-  private catchUp(late: number): void {
-    if (late > SKIP) {
-      this.video.currentTime += late
-      this.forget()
-    } else if (late > (this.faster ? 0.1 : 0.7)) {
-      this.faster = true
-      this.corrected = false
-      this.video.playbackRate = FASTER
-    } else if (this.faster) {
-      this.forget()
+  /** There is nothing left to play. If it may skip, the engine is about to do it. */
+  stutter(): void {
+    this.stop()
+    if (this.skips) {
+      this.allow(false)
+    } else {
+      this.behind = true
+      this.calm = Math.min(this.calm * 2, MOST_CALM)
     }
   }
 
-  private forget(): void {
-    this.looks = []
-    if (this.faster) this.video.playbackRate = 1
-    this.faster = false
+  play(): void {
+    this.stop()
+    if (!this.skips) this.timer = window.setTimeout(() => this.goLive(), this.calm)
+  }
+
+  /** After a break by the viewer, the player goes on with what is live anyway. */
+  pause(): void {
+    this.stop()
+    this.behind = false
+  }
+
+  stop(): void {
+    clearTimeout(this.timer)
+  }
+
+  private allow(skips: boolean): void {
+    this.skips = skips
+    this.tell('setRebufferToLive', skips)
+  }
+
+  private goLive(): void {
+    this.allow(true)
+    if (this.behind) {
+      this.behind = false
+      // Told that there is nothing left to play, the engine skips.
+      this.tell('onClientSinkBuffering')
+      this.allow(false)
+    } else {
+      this.calm = CALM
+    }
   }
 }
 
-const followers = new WeakMap<HTMLVideoElement, Follower>()
+const engines = new WeakMap<Worker, Map<number, Stream>>()
+const { postMessage: send } = Worker.prototype
 
-setInterval(() => {
-  for (const video of document.querySelectorAll('video')) {
-    let follower = followers.get(video)
-    if (!follower) followers.set(video, (follower = new Follower(video)))
-    follower.look()
+function follow(engine: Worker, { id, funcName, args }: Order): void {
+  if (!engines.has(engine)) engines.set(engine, new Map())
+  const streams = engines.get(engine)!
+  const stream = streams.get(id)
+  if (funcName === 'onClientSinkBuffering') stream?.stutter()
+  else if (funcName === 'onClientSinkPlaying') stream?.play()
+  else if (funcName === 'pause') stream?.pause()
+  else if (funcName === 'load') {
+    stream?.stop()
+    // Recordings would start again from the beginning instead.
+    if (String(args?.[0]).includes('/channel/hls/')) streams.set(id, new Stream((funcName, ...args) => { (window as { note?: (text: string) => void }).note?.(`!!! ${funcName} ${args}`); send.call(engine, { id, funcName, args }) }))
+    else if (stream) {
+      streams.delete(id)
+      send.call(engine, { id, funcName: 'setRebufferToLive', args: [false] })
+    }
   }
-}, LOOK_EVERY)
+}
+
+Worker.prototype.postMessage = function (order?: Partial<Order>, ...rest: []) {
+  send.call(this, order, ...rest)
+  if (order?.funcName) follow(this, order as Order)
+}

@@ -67,7 +67,7 @@ All of it is in `pages/src/protection`, with an overview in `index.ts`.
 
 ## Twitch
 
-`pages/src/background/sites.ts` runs up to four scripts on Twitch, depending on the
+`pages/src/background/sites.ts` runs up to five scripts on Twitch, depending on the
 settings:
 
 - **`twitch-ads.js`** is `pages/vendor/twitch-ads/vaft.user.js`, the work of others. The
@@ -78,6 +78,8 @@ settings:
   the player hands to the browser.
 - **`clips-bridge.js`** (`bridge.ts`) passes on two wishes to the background script: loading
   the editor, and saving a finished clip.
+- **`live.js`** (`src/live`) catches up when a stream fell behind. It only looks at how much
+  of the stream is loaded and not played yet.
 - **`guest.js`** (`src/guest`) looks for Twitch's notices about a ban. Where they are, it puts
   in Twitch's own chat and player, in frames with the attribute
   [credentialless](https://developer.mozilla.org/en-US/docs/Web/Security/IFrame_credentialless).
@@ -88,7 +90,12 @@ out without touching picture and sound, so it takes a moment and starts at a com
 picture. Only if the quality of the stream changed in between, or for the smaller file, the
 picture is made again.
 
-`test/clips.test.mjs` and `test/guest.test.mjs` try this with a pretend Twitch,
+If the recording is shorter than a minute, `earlier.ts` gets the rest from the saved
+broadcast. The pictures in there are the same ones that the player got, only with another
+clock. So it looks for the first recorded picture there and puts everything before it in
+front of the recording.
+
+`test/clips.test.mjs`, `test/live.test.mjs` and `test/guest.test.mjs` try this with a pretend Twitch,
 `test/twitch.mjs` with the real one.
 
 ## Downloads of videos

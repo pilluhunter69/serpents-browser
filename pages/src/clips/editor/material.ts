@@ -29,6 +29,8 @@ interface Strip<T extends InputTrack> {
   /** How it is encoded. Two strips with the same one fit together. */
   encoding: string
   packets: { time: number; bytes: number; complete: boolean }[]
+  /** When the next strip takes over. */
+  until: number
 }
 
 /** Something that can be stopped, and that tells how far it is, from 0 to 1. */
@@ -47,7 +49,15 @@ async function strip<T extends InputTrack>(track: T, offset: number): Promise<St
   }
   const { codec, codedWidth, codedHeight, description } = await configOf(track)
   const details = ArrayBuffer.isView(description) ? new Uint8Array(description.buffer, description.byteOffset, description.byteLength) : new Uint8Array((description ?? new ArrayBuffer()) as ArrayBuffer)
-  return { track, offset, encoding: [codec, codedWidth, codedHeight, details].join(), packets }
+  return { track, offset, encoding: [codec, codedWidth, codedHeight, details].join(), packets, until: Infinity }
+}
+
+/** Where the player skipped something, a strip can go on a bit longer than the next one starts. */
+function endWithNext(strips: Strip<InputTrack>[]): void {
+  for (const [index, strip] of strips.entries()) {
+    strip.until = strips[index + 1]?.packets[0]?.time ?? Infinity
+    strip.packets = strip.packets.filter(({ time }) => time < strip.until)
+  }
 }
 
 export class Material {
@@ -67,6 +77,8 @@ export class Material {
       if (picture) pictures.push(await strip(picture, offset))
       if (sound) sounds.push(await strip(sound, offset))
     }
+    endWithNext(pictures)
+    endWithNext(sounds)
     const starts = pictures.flatMap(({ packets }) => packets.filter(({ complete }) => complete).map(({ time }) => time))
     return new Material(pictures, sounds, starts)
   }
@@ -125,8 +137,8 @@ export class Material {
     try {
       await sound()
       let next = from
-      for (const { track, offset } of pictures) {
-        for await (const picture of new VideoSampleSink(track).samples(from - offset, to - offset)) {
+      for (const { track, offset, until } of pictures) {
+        for await (const picture of new VideoSampleSink(track).samples(from - offset, Math.min(to, until) - offset)) {
           signal.throwIfAborted()
           const time = picture.timestamp + offset
           // A bit of tolerance, because times of pictures are rounded.
@@ -169,7 +181,7 @@ async function finish(file: ReturnType<typeof createFile>): Promise<Blob> {
 }
 
 async function copy(
-  { track, offset }: Strip<InputTrack>,
+  { track, offset, until }: Strip<InputTrack>,
   target: EncodedVideoPacketSource | EncodedAudioPacketSource,
   from: number,
   to: number
@@ -180,7 +192,7 @@ async function copy(
   const config = await configOf(track)
   for await (const packet of sink.packets(first)) {
     const time = packet.timestamp + offset
-    if (time >= to) break
+    if (time >= Math.min(to, until)) break
     // Sound can start in the middle of a packet; it begins with the next one.
     if (time < from - 0.0005) continue
     await target.add(packet.clone({ timestamp: Math.max(0, time - from) }), { decoderConfig: config })
