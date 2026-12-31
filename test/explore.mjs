@@ -17,9 +17,7 @@ const kinds = {}
 for (const { broadcaster: { login }, archiveVideo } of live.slice(0, 14)) { if (kinds.low && kinds.normal) break; const t = await open('probe', `https://www.twitch.tv/${login}`); await t.sample(1); const low = await t.tab.evaluate(() => window.thePlayer?.isLiveLowLatency?.()).catch(() => undefined); const at = await t.tab.evaluate(() => window.theVideo?.currentTime).catch(() => 0); if (at > 3 && low !== undefined && archiveVideo) kinds[low ? 'low' : 'normal'] ??= { login, archive: archiveVideo.id }; await t.tab.close() }
 console.log('CHANNELS', JSON.stringify(kinds))
 for (const [kind, { login, archive }] of Object.entries(kinds)) {
-  const t = await open(`${kind} ${login}`, `https://www.twitch.tv/${login}`); t.note('calm'); await t.sample(30, 4)
-  t.note('8s without internet'); await drop(8); await t.sample(24); t.note('4s without'); await drop(4); await t.sample(28); await t.end()
-  // The running broadcast as a recording: nothing may change there.
-  const r = await open(`${kind} recording`, `https://www.twitch.tv/videos/${archive}`); await r.sample(8); await r.tab.evaluate(() => { window.theVideo.currentTime += 300 }); r.note('moved'); await r.sample(8); await r.end()
+  const t = await open(`${kind} ${login}`, `https://www.twitch.tv/${login}`); t.note('calm'); await t.sample(10)
+  t.note('4s without internet'); await drop(4); await t.sample(24); t.note('10s without'); await drop(10); await t.sample(24); t.note('4s without'); await drop(4); await t.sample(30); await t.end()
 }
 await app.stop(); process.exit(0)

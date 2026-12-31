@@ -11,10 +11,10 @@ const LONGEST_PIECE = 2
 /** Seconds that have to be left when the next piece arrives. */
 const SPARE = 1
 /** More seconds than this are skipped. */
-const SKIP = 5
+const SKIP = 4
 /** The sound keeps its pitch, so this is hard to notice. */
-const FASTER = 1.08
-/** After every stutter it stays a second further behind for a while, so that it does not stutter all the time. */
+const FASTER = 1.1
+/** After every stutter it stays a bit further behind for a while, so that it does not stutter all the time. */
 const MOST_CARE = 3
 const CALM = 60_000
 
@@ -29,6 +29,7 @@ interface Look {
 class Follower {
   private looks: Look[] = []
   private faster = false
+  private corrected = false
   private care = 0
   private calmSince = 0
 
@@ -38,6 +39,12 @@ class Follower {
       if (video.seeking || this.looks.length < 2) return
       this.care = Math.min(MOST_CARE, this.care + 1)
       this.calmSince = performance.now()
+    })
+    // Twitch's player catches up too, but much slower. Changing that back once between two looks is enough.
+    video.addEventListener('ratechange', () => {
+      if (!this.faster || this.corrected || video.playbackRate === FASTER) return
+      this.corrected = true
+      video.playbackRate = FASTER
     })
   }
 
@@ -55,18 +62,18 @@ class Follower {
       this.care--
       this.calmSince = at
     }
-    const piece = Math.max(...this.looks.slice(1).map((look, i) => look.end - this.looks[i]!.end))
-    const least = Math.min(...this.looks.map(({ ahead }) => ahead))
-    this.catchUp(least - Math.min(piece, LONGEST_PIECE) - SPARE - this.care)
+    const piece = Math.min(LONGEST_PIECE, Math.max(...this.looks.slice(1).map((look, i) => look.end - this.looks[i]!.end)))
+    const needed = piece + SPARE + (this.care * Math.max(1, piece)) / 2
+    this.catchUp(Math.min(...this.looks.map(({ ahead }) => ahead)) - needed)
   }
 
-  /** Twitch sets the speed too, so this says it again every time. */
   private catchUp(late: number): void {
     if (late > SKIP) {
       this.video.currentTime += late
       this.forget()
     } else if (late > (this.faster ? 0.1 : 0.7)) {
       this.faster = true
+      this.corrected = false
       this.video.playbackRate = FASTER
     } else if (this.faster) {
       this.forget()

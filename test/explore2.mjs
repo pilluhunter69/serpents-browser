@@ -8,7 +8,7 @@ const gql = async (query) => (await (await fetch('https://gql.twitch.tv/gql', { 
 const live = (await gql('query { streams(first: 30) { edges { node { viewersCount codec broadcaster { login } archiveVideo { id } } } } }')).streams.edges.map(({ node }) => node)
 const app = await start({ online: true, options: ['--autoplay-policy=no-user-gesture-required'] }); await app.change({}); await sleep(3000)
 const saved = live.filter((s) => s.archiveVideo); const none = live.filter((s) => !s.archiveVideo)
-const [hev, avc] = ['hev', 'avc'].map((c) => saved.filter((s) => s.codec.startsWith(c))); const list = [hev[0], hev[1], avc[0], avc[1], hev[2], avc[2], none[0]].filter(Boolean)
+const [hev, avc] = ['hev', 'avc'].map((c) => saved.filter((s) => s.codec.startsWith(c))); const list = [hev[0], avc[0], avc[1], hev[1]].filter(Boolean)
 for (const [i, { broadcaster: { login }, codec, archiveVideo }] of list.entries()) {
   const tab = await app.browser.newPage(); const said = []
   tab.on('console', (m) => { if (/CLIPDEBUG|clip|Mediabunny|Content Security/i.test(m.text())) said.push(m.text().slice(0, 1500)) }); tab.on('pageerror', (e) => said.push(`page error ${e.message.slice(0, 200)}`))
@@ -18,6 +18,8 @@ for (const [i, { broadcaster: { login }, codec, archiveVideo }] of list.entries(
     await tab.goto('https://www.twitch.tv/directory', { waitUntil: 'domcontentloaded', timeout: 60000 }); await tab.evaluate((q) => (q ? localStorage.setItem('video-quality', q) : localStorage.removeItem('video-quality')), i % 2 ? '{"default":"chunked"}' : null)
     await tab.goto(`https://www.twitch.tv/${login}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await until(() => tab.evaluate(() => (document.querySelector('.video-player video')?.currentTime ?? 0) > 0.5 && document.querySelector('[data-serpents=clip]')), 'the stream', 40); await sleep(1500)
+    const best = await tab.evaluate(() => { const root = document.querySelector('#root'); const key = Object.keys(root).find((k) => k.startsWith('__reactContainer')); const stack = [root[key]]; while (stack.length) { const f = stack.pop(); if (!f) continue; const n = f.stateNode; if (n?.setPlayerActive && n.props?.mediaPlayerInstance) { const p = n.props.mediaPlayerInstance.playerInstance ?? n.props.mediaPlayerInstance; const all = p.getQualities(); p.setAutoQualityMode?.(false); p.setQuality(all[0]); return all.map((q) => `${q.name}/${q.codecs}`).join(' ') } stack.push(f.sibling, f.child) } })
+    console.log('QUALITIES', login, best); await sleep(6000)
     const t0 = Date.now(); await tab.evaluate(() => document.querySelector('[data-serpents=clip]').shadowRoot.querySelector('button').click())
     const look = () => inEditor((root) => root && { longest: Number(root.querySelector('[aria-label="End of the clip"]')?.max ?? 0), status: root.querySelector('[role=status]')?.textContent, problem: root.querySelector('.problem')?.textContent, footer: root.querySelector('footer')?.innerText.replace(/\s+/g, ' ') })
     await until(look, 'the editor', 15); let first = await look(); await sleep(600); const at = []; let now
